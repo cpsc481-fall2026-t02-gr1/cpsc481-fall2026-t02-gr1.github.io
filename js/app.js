@@ -508,20 +508,28 @@
         break;
 
       case 'remove-sorted':
+        var goneSorted = S.getSaved().filter(function (e) { return e.sorted; });
         var n = S.removeSorted();
         render({ keep: true });
-        toast(n + (n === 1 ? ' item removed.' : ' items removed.'));
+        toast(n + (n === 1 ? ' item removed.' : ' items removed.'), n ? function () {
+          goneSorted.forEach(function (e) { S.restore(e); });
+          render({ keep: true });
+        } : null);
         break;
 
       case 'clear-all':
-        openModal(UI.confirmDialog('Remove everything?', 'This removes all ' + savedRows().length + ' saved items. You cannot undo this.', 'confirm-clear-all', 'Remove all'));
+        openModal(UI.confirmDialog('Remove everything?', 'This removes all ' + savedRows().length + ' saved items. You can undo it for a few seconds afterwards.', 'confirm-clear-all', 'Remove all'));
         break;
 
       case 'confirm-clear-all':
+        var goneAll = S.getSaved();
         S.clearAll();
         closeModal();
         render({ keep: true });
-        toast('Saved list is empty.');
+        toast('Saved list is empty.', goneAll.length ? function () {
+          goneAll.forEach(function (e) { S.restore(e); });
+          render({ keep: true });
+        } : null);
         break;
 
       case 'jump':

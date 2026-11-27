@@ -4,7 +4,7 @@
   "private": true,
   "description": "CPSC 481 vertical prototype: a waste sorting guide (static site, no build step).",
   "scripts": {
-    "test": "node tests/data.test.js && node tests/search.test.js && node tests/store.test.js",
+    "test": "node tests/data.test.js && node tests/search.test.js && node tests/store.test.js && node tests/contrast.test.js",
     "start": "node tools/serve.js"
   }
 }
