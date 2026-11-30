@@ -55,7 +55,27 @@
     return { path: path, params: params, parts: path.split('/').filter(Boolean) };
   }
 
+  // "deliberate": the person chose to open this screen (a tap on an item, a search, a photo). Only then is an item saved
+  // automatically. Going back, forward or reloading is not a choice, so it does not save (this stops an item that was just
+  // removed from coming back). Link taps set it in the click handler below; route() reads it and clears it.
+  var deliberate = false;
+
   function go(hash) {
+    if (modalPushed) {
+      // From inside a pop-up: the pop-up's history entry becomes the new screen, so Back does not need an extra press.
+      closeModal('silent');
+      try {
+        history.replaceState(null, '', hash);
+        navCount++;
+        deliberate = true;
+        route();
+      } catch (e) {
+        deliberate = true;
+        location.hash = hash;
+      }
+      return;
+    }
+    deliberate = true;
     if (location.hash === hash) route(); // same address: the browser sends no event
     else location.hash = hash;
   }
@@ -66,14 +86,15 @@
 
   // ---------- toast ----------
 
-  function toast(message, undoFn) {
-    toastUndo = undoFn || null;
+  // actionFn: a button on the message (default label "Undo"); ms: how long it stays.
+  function toast(message, actionFn, label, ms) {
+    toastUndo = actionFn || null;
     toastEl.innerHTML = '<span>' + UI.esc(message) + '</span>' +
-      (undoFn ? '<button type="button" class="toast-btn" data-action="toast-undo">Undo</button>' : '');
+      (actionFn ? '<button type="button" class="toast-btn" data-action="toast-undo">' + UI.esc(label || 'Undo') + '</button>' : '');
     toastEl.hidden = false;
     toastEl.classList.add('is-on');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(hideToast, undoFn ? 6000 : 3000);
+    toastTimer = setTimeout(hideToast, ms || (actionFn ? 6000 : 3000));
   }
 
   function hideToast() {
@@ -84,8 +105,25 @@
 
   // ---------- dialogs ----------
 
+  // The Back button of the phone (or browser) closes an open pop-up instead of leaving the screen behind it.
+  // How: opening a pop-up adds one entry to the browser history (pushState, same address). Back removes that entry
+  // (popstate) and we close the pop-up. Closing it with the X also removes the entry (history.back()).
+  var modalPushed = false;
+
+  function pushModalState() {
+    try {
+      history.pushState({ wgwModal: true }, '', location.href);
+      modalPushed = true;
+    } catch (e) {
+      modalPushed = false; // e.g. a browser that blocks it: the pop-up still works, only Back behaves as before
+    }
+  }
+
   function openModal(html) {
-    if (modalEl.hidden) lastFocus = document.activeElement; // remember where to return to
+    if (modalEl.hidden) {
+      lastFocus = document.activeElement; // remember where to return to
+      pushModalState();
+    }
     modalEl.innerHTML = html;
     modalEl.hidden = false;
     document.body.classList.add('has-modal');
@@ -95,13 +133,17 @@
     if (focusTarget) focusTarget.focus();
   }
 
-  function closeModal() {
+  // mode: undefined = closed by the person (X, Escape, a button): also remove the history entry;
+  //       'pop' = the Back button already removed it; 'silent' = we are going to another screen (the entry is replaced there).
+  function closeModal(mode) {
     if (modalEl.hidden) return;
     modalEl.hidden = true;
     modalEl.innerHTML = '';
     document.body.classList.remove('has-modal');
     if (lastFocus && document.contains(lastFocus) && lastFocus.focus) lastFocus.focus();
     lastFocus = null;
+    if (modalPushed && mode !== 'pop' && mode !== 'silent') history.back();
+    modalPushed = false;
   }
 
   // ---------- routes ----------
@@ -116,9 +158,12 @@
     var query = q.trim();
     var results = query ? Search.search(query, D.ITEMS) : [];
     var suggestion = query && !results.length ? Search.suggest(query, D.ITEMS) : null;
+    // Two words with no match together: results for each word (only when there is no spelling suggestion).
+    var relaxed = query && !results.length && !suggestion ? Search.searchEach(query, D.ITEMS) : null;
     if (results.length) S.addRecent(query);
     return UI.searchPage(ctx(), query, {
       results: results,
+      relaxed: relaxed,
       suggestion: suggestion,
       closeMatches: suggestion ? Search.search(suggestion, D.ITEMS).slice(0, 5) : [],
       notFound: !!notFound,
@@ -161,6 +206,7 @@
     var p = r.parts;
     var html;
     var title = 'What Goes Where (prototype)';
+    var fresh = !opts.keep && !!opts.deliberate; // a screen the person chose to open (see "deliberate")
 
     switch (p[0]) {
       case undefined:
@@ -171,15 +217,15 @@
         title = 'Search – ' + title;
         break;
       case 'item':
-        html = renderItem(p[1], !opts.keep);
+        html = renderItem(p[1], fresh);
         if (byId[p[1]]) title = byId[p[1]].name + ' – ' + title;
         break;
       case 'scan': // result of a (demo) photo search
-        html = renderItem(p[1], !opts.keep, { scan: true });
+        html = renderItem(p[1], fresh, { scan: true });
         title = 'Photo result – ' + title;
         break;
       case 'building':
-        html = renderBuilding(p, !opts.keep);
+        html = renderBuilding(p, fresh);
         title = 'Building waste guide – ' + title;
         break;
       case 'saved':
@@ -229,8 +275,10 @@
   }
 
   function route() {
-    closeModal();
-    render({});
+    closeModal('silent');
+    var d = deliberate;
+    deliberate = false;
+    render({ deliberate: d });
   }
 
   function afterRender(r, opts) {
@@ -261,6 +309,18 @@
     el.classList.add('pulse');
   }
 
+  // The first time an item is saved by itself, say why, once, with a button to turn it off.
+  // (Auto-save is on by default; this stops it from being a surprise.)
+  function explainAutosaveOnce() {
+    if (S.getAutosaveNoteSeen() || !S.getAutosave()) return false;
+    S.setAutosaveNoteSeen();
+    toast('We save the items you open so you can sort them. You can turn this off in Saved.', function () {
+      S.setAutosave(false);
+      toast('Auto-save is off. Items are saved only when you press Save.');
+    }, 'Turn off', 9000);
+    return true;
+  }
+
   function celebrateSave() {
     var chip = document.getElementById('save-chip');
     var target = document.getElementById('saved-link');
@@ -268,9 +328,10 @@
 
     if (!CFG.SAVE_ANIMATION || prefersReducedMotion() || !chip.animate) {
       pulse(target);
-      toast('Saved. Find it under Saved.');
+      if (!explainAutosaveOnce()) toast('Saved. Find it under Saved.');
       return;
     }
+    explainAutosaveOnce();
     var a = chip.getBoundingClientRect();
     var b = target.getBoundingClientRect();
     var sx = a.left + 24;
@@ -322,9 +383,20 @@
 
   var mapHidden = {}; // map filters that are switched off, e.g. { landfill: true }
 
+  // Calendar pop-up: the month shown (0 = this month), the place typed, and the date tapped.
+  var cal = { offset: 0, place: '', selected: null };
+
+  function renderCalendar() {
+    var body = document.getElementById('cal-body');
+    if (body) body.innerHTML = UI.calendarBody(cal.place, cal.offset, cal.selected);
+  }
+
   function openPanel(key, el) {
     switch (key) {
-      case 'calendar': openModal(UI.calendarDialog()); break;
+      case 'calendar':
+        cal = { offset: 0, place: '', selected: null };
+        openModal(UI.calendarDialog());
+        break;
       case 'map':
         // "Find a drop-off near me" opens the map showing only that kind of site.
         var only = el && el.getAttribute('data-filter');
@@ -342,9 +414,10 @@
 
   // "Find me!" and the place search in the calendar and map pop-ups (demo: no real lookup).
   function findPlace(text) {
-    var cal = modalEl.querySelector('.cal-month');
-    if (cal) {
-      cal.textContent = cal.textContent.split(' · ')[0] + ' · ' + text;
+    if (document.getElementById('cal-body')) {
+      // demo: the schedule is the same for every place, only the title shows the place
+      cal.place = text;
+      renderCalendar();
       toast('Example schedule for ' + text + '.');
     } else {
       toast('Demo: showing example sites near ' + text + '.');
@@ -532,6 +605,27 @@
         } : null);
         break;
 
+      // Calendar pop-up: previous / next month, and a tap on a date that has a collection.
+      case 'cal-nav':
+        cal.offset += parseInt(el.getAttribute('data-dir'), 10);
+        cal.selected = null;
+        renderCalendar();
+        var arrow = modalEl.querySelector('[data-action="cal-nav"][data-dir="' + el.getAttribute('data-dir') + '"]');
+        if (arrow) arrow.focus({ preventScroll: true });
+        break;
+
+      case 'cal-day':
+        cal.selected = el.getAttribute('data-key');
+        renderCalendar();
+        var again2 = modalEl.querySelector('[data-key="' + cal.selected + '"]');
+        if (again2) again2.focus({ preventScroll: true });
+        break;
+
+      // A-Z page: back to the top (the button appears after scrolling, see the scroll listener below).
+      case 'to-top':
+        window.scrollTo({ top: 0, behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+        break;
+
       case 'jump':
         var target = document.getElementById('az-' + el.getAttribute('data-letter'));
         if (target) target.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
@@ -542,6 +636,19 @@
   }
 
   document.addEventListener('click', function (e) {
+    // A link to another screen inside a pop-up: go there through go(), so the pop-up's history entry is replaced.
+    var link = e.target.closest ? e.target.closest('#modal a[href^="#/"]') : null;
+    if (link && modalPushed && !link.hasAttribute('data-action')) {
+      e.preventDefault();
+      go(link.getAttribute('href'));
+      return;
+    }
+    // Opening an item, a photo result or a building item by tapping a link is a choice (it may save the item).
+    var itemLink = e.target.closest ? e.target.closest('a[href^="#/item/"], a[href^="#/scan/"], a[href^="#/building/"]') : null;
+    if (itemLink) {
+      deliberate = true;
+      setTimeout(function () { deliberate = false; }, 500); // the address change is handled within a few milliseconds
+    }
     var el = e.target.closest ? e.target.closest('[data-action]') : null;
     if (!el) return;
     onAction(e, el);
@@ -584,16 +691,18 @@
       hideSuggest();
       // Shortcut for regular users: the exact name of one item ("pizza box") opens its answer directly.
       var exact = exactItem(q);
-      go(exact ? '#/item/' + exact.id : '#/search' + (q ? '?q=' + encodeURIComponent(q) : ''));
+      // "recycling", "garbage", "compost" open the bin page (the crash course for that bin).
+      var binWord = Search.binFor(q);
+      go(exact ? '#/item/' + exact.id : binWord ? '#/bin/' + binWord : '#/search' + (q ? '?q=' + encodeURIComponent(q) : ''));
     } else if (kind === 'report') {
       // (the field is called "what" because form.elements.item is a built-in method, not our field)
       var what = form.elements.what.value.trim();
       if (!what) {
-        openModal(UI.reportDialog('', 'Please type what you were looking for.', form.elements.note.value, form.elements.photo.value === '1'));
+        openModal(UI.reportDialog('', 'Please type what you were looking for.', form.elements.note.value, form.elements.photo.value === '1', form.elements.email.value));
         return; // openModal puts the cursor in the field again
       }
-      // Prototype: nothing is sent anywhere.
-      openModal(UI.reportSentDialog(what.replace(/^item:\s*/i, '')));
+      // Prototype: nothing is sent anywhere, and the email is not kept.
+      openModal(UI.reportSentDialog(what.replace(/^item:\s*/i, ''), form.elements.email.value.trim()));
     } else if (kind === 'help') {
       var issue = form.elements.issue.value.trim();
       var details = form.elements.details.value.trim();
@@ -683,6 +792,9 @@
     });
     var none = document.getElementById('faq-none');
     if (none) none.hidden = shown > 0;
+    // the block of tips is closed until the person searches
+    var group = document.getElementById('faq-group');
+    if (group) group.open = words.length > 0;
   }
 
   document.addEventListener('input', function (e) {
@@ -720,6 +832,17 @@
     navCount++;
     route();
   });
+
+  // The Back button (or swipe) with a pop-up open: close the pop-up and stay on the screen behind it.
+  window.addEventListener('popstate', function () {
+    if (!modalEl.hidden) closeModal('pop');
+  });
+
+  // A-Z: "Back to top" shows once the person has scrolled down a little (the letters have scrolled away).
+  window.addEventListener('scroll', function () {
+    var b = document.getElementById('to-top');
+    if (b) b.hidden = window.scrollY < 500;
+  }, { passive: true });
 
   route();
 })();

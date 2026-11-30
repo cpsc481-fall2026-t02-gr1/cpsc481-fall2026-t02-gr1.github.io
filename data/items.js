@@ -36,7 +36,7 @@
       { id: 'fruit-veg', name: 'Fruit and vegetables', img: 'carrot.png' }, { id: 'other-food', name: 'Other food', img: 'bread.png' }] },
     { id: 'household', name: 'Household Items', img: 'couch-and-lamp.png', subs: [
       { id: 'kitchen', name: 'Kitchen', img: 'fork-and-knife-with-plate.png' }, { id: 'bathroom', name: 'Bathroom', img: 'bathtub.png' },
-      { id: 'clothing', name: 'Clothing and textiles', img: 't-shirt.png' }] },
+      { id: 'clothing', name: 'Clothing and textiles', img: 't-shirt.png' }, { id: 'home-garden', name: 'Home and garden', img: 'seedling.png' }] },
     { id: 'hazardous', name: 'Hazardous', img: 'warning.png', subs: [
       { id: 'batteries', name: 'Batteries', img: 'battery.png' }, { id: 'paint-oil', name: 'Paint and oil', img: 'paintbrush.png' }] },
     { id: 'electronics', name: 'Electronics', img: 'laptop.png', subs: [
@@ -46,6 +46,8 @@
   var ITEMS = [
     // ---- Food packaging ----
     { id: 'pop-can', name: 'Pop can (aluminum)', category: 'food-packaging', sub: 'metal', bin: 'blue', how: 'Empty it. Caps and lids can stay on.', aliases: ['can', 'soda can', 'aluminum can', 'pop', 'drink can', 'beer can'], alsoDepot: true, img: 'canned-food.png', source: CITY + 'drink-containers.html' },
+    // Answer from the City's "Drink containers" page: pop and water bottles go in the blue cart, or back to a bottle depot for the deposit.
+    { id: 'plastic-bottle', name: 'Plastic bottle (pop, water)', category: 'food-packaging', sub: 'plastic', bin: 'blue', how: 'Empty it and keep it clean. Lids and caps can stay on.', aliases: ['plastic bottle', 'water bottle', 'pop bottle', 'soda bottle', 'drink bottle', 'bottle'], alsoDepot: true, img: 'lotion-bottle.png', source: CITY + 'drink-containers.html' },
     { id: 'tin-can', name: 'Tin can', category: 'food-packaging', sub: 'metal', bin: 'blue', how: 'Empty and rinse it. The paper label can stay on. Put the metal lid inside the can and squeeze the top closed.', aliases: ['food can', 'soup can', 'steel can', 'tuna can'], img: 'canned-food.png', source: CITY + 'metal-food-and-beverage-cans.html' },
     { id: 'plastic-container', name: 'Plastic container (takeout, tub)', category: 'food-packaging', sub: 'plastic', bin: 'blue', how: 'Scrape the food scraps into the green bin, then rinse it.', aliases: ['plastic tub', 'yogurt tub', 'plastic container', 'takeout container', 'salad container'], img: 'takeout-box.png', source: CITY + 'plastic-takeout-food-containers.html' },
     { id: 'milk-carton', name: 'Milk carton', category: 'food-packaging', sub: 'cartons-cups', bin: 'blue', how: 'Empty and rinse it. The cap can stay on.', aliases: ['carton', 'milk jug', 'juice carton'], alsoDepot: true, img: 'glass-of-milk.png', source: CITY + 'drink-containers.html' },
@@ -101,6 +103,18 @@
     { id: 'drinking-glass', name: 'Broken drinking glass', category: 'household', sub: 'kitchen', bin: 'black', how: 'Drinking glass is not recyclable like jars. Wrap the pieces in two layers of paper, tie them in a bag, write "sharps" on it, and put it in the garbage.', aliases: ['drinking glass', 'wine glass', 'tumbler'], img: 'tumbler-glass.png', source: CITY + 'glass-porcelain-ceramic-decor-houseware.html' },
     { id: 'diaper', name: 'Diaper', category: 'household', sub: 'bathroom', bin: 'black', how: 'Double-bag it and tie it closed. Never flush it, and never compost it, even if it says biodegradable.', aliases: ['nappy', 'diapers'], img: 'baby.png', source: CITY + 'diapers.html' },
     { id: 'toothbrush', name: 'Toothbrush', category: 'household', sub: 'bathroom', bin: 'black', how: 'Plastic, bamboo or charcoal: garbage. Electric toothbrushes go to an electronics drop-off.', aliases: ['toothbrush head', 'bamboo toothbrush'], img: 'toothbrush.png', source: CITY + 'toothbrush.html' },
+    // Home and garden. Answers from the City pages "Cat litter and pet waste", "Yard waste" and the light bulb pages (CFL, incandescent and halogen, LED).
+    { id: 'pet-waste', name: 'Cat litter and pet waste', category: 'household', sub: 'home-garden', bin: 'green', how: 'Put it in a certified compostable bag or a paper bag and tie or roll it closed, then put it in the green cart. Biodegradable bags are not accepted.', aliases: ['cat litter', 'kitty litter', 'litter', 'dog poop', 'pet waste', 'poop'], img: 'wastebasket.png', source: CITY + 'pet-waste-and-kitty-litter.html' },
+    { id: 'yard-waste', name: 'Yard waste (leaves, grass, branches)', category: 'household', sub: 'home-garden', bin: 'green', how: 'Put small amounts in the green cart. Branches must be under 15 cm thick and 1.25 m long, and the lid must close. If the cart is full, use paper yard waste bags and roll the tops closed.', aliases: ['yard waste', 'leaves', 'grass', 'grass clippings', 'branches', 'garden waste', 'weeds', 'pine cones', 'trimmings'], img: 'seedling.png', source: CITY + 'yard-waste-general.html' },
+    {
+      id: 'light-bulb', name: 'Light bulb', category: 'household', sub: 'home-garden', aliases: ['light bulb', 'bulb', 'lightbulb', 'led bulb', 'cfl', 'halogen', 'incandescent', 'lamp'],
+      how: 'It depends on the type of bulb. Which one is yours?', img: 'couch-and-lamp.png', source: CITY + 'light-bulbs-compact-fluorescent.html',
+      options: [
+        { label: 'LED bulb', note: 'Put it in the black cart as garbage.', bin: 'black' },
+        { label: 'Old-style bulb (incandescent or halogen)', note: 'Still works? Reuse or donate it. Old or broken: black cart. Wrap broken pieces in two layers of paper or put them in a closed tub, and label it "sharps".', bin: 'black' },
+        { label: 'Twisty energy-saving bulb (CFL)', note: 'Wrap it in paper, put it in a tied bag, and take it to a hazardous waste drop-off (fire hall) or a City Eco Centre.', bin: 'dropoff' },
+      ],
+    },
     { id: 'old-clothes', name: 'Old clothes', category: 'household', sub: 'clothing', bin: 'dropoff', how: 'Still wearable? Donate them. Worn out or ripped? Bag them (clean) and take them to a City Eco Centre for free textile recycling.', aliases: ['clothes', 'clothing', 'shirt', 'jeans', 'textiles'], img: 't-shirt.png', source: CITY + 'clothing-and-shoes.html' },
     { id: 'shoes', name: 'Shoes', category: 'household', sub: 'clothing', bin: 'dropoff', how: 'Still wearable? Donate them. Worn out? Take them to a City Eco Centre for free textile recycling.', aliases: ['shoe', 'sneakers', 'boots', 'runners'], img: 'running-shoe.png', source: CITY + 'clothing-and-shoes.html' },
     { id: 'old-towel', name: 'Old towel or bedding', category: 'household', sub: 'clothing', bin: 'dropoff', how: 'Donate them if they are usable. Otherwise, bag them (clean) and take them to a City Eco Centre for free textile recycling.', aliases: ['towel', 'bedding', 'sheets', 'blanket', 'pillow'], img: 'bed.png', source: CITY + 'clothing-and-shoes.html' },

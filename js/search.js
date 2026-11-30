@@ -96,6 +96,44 @@
       });
   }
 
+  // Words that stand for a whole bin: "recycling" opens the blue bin page, "garbage" the black one.
+  var BIN_WORDS = {
+    recycling: 'blue', recycle: 'blue', 'blue bin': 'blue', 'blue cart': 'blue',
+    garbage: 'black', trash: 'black', rubbish: 'black', 'black bin': 'black', 'black cart': 'black',
+    compost: 'green', composting: 'green', 'green bin': 'green', 'green cart': 'green',
+  };
+
+  // 'blue', 'green', 'black' or null.
+  function binFor(query) {
+    var n = normalize(query);
+    return Object.prototype.hasOwnProperty.call(BIN_WORDS, n) ? BIN_WORDS[n] : null;
+  }
+
+  // For a search with two or more words that found nothing together ("plastic wrap" when only "plastic" is known):
+  // the results for each word on its own. Returns { words: the words that found something, results: items, best first }.
+  var SKIP = { and: 1, the: 1, for: 1, with: 1, old: 1, new: 1, used: 1 };
+  function searchEach(query, items) {
+    var tokens = normalize(query).split(' ').filter(function (t) {
+      return t.length >= 3 && !SKIP[t];
+    });
+    var out = { words: [], results: [] };
+    if (tokens.length < 2) return out;
+    var seen = {};
+    tokens.forEach(function (t) {
+      var found = search(t, items);
+      if (!found.length) return;
+      out.words.push(t);
+      found.forEach(function (it) {
+        if (!seen[it.id]) {
+          seen[it.id] = true;
+          out.results.push(it);
+        }
+      });
+    });
+    out.results = out.results.slice(0, 8);
+    return out;
+  }
+
   function vocabulary(items) {
     var seen = {};
     var list = [];
@@ -156,7 +194,7 @@
     return search(corrected, items).length ? corrected : null;
   }
 
-  var api = { normalize: normalize, search: search, suggest: suggest, distance: distance };
+  var api = { normalize: normalize, search: search, suggest: suggest, distance: distance, binFor: binFor, searchEach: searchEach };
   root.WGW_SEARCH = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

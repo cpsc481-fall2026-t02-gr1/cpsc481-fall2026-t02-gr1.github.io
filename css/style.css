@@ -143,6 +143,10 @@ img { display: block; }
 }
 .btn-outline { background: var(--paper); color: var(--ink); }
 .btn-outline:hover { background: var(--soft); }
+.btn-primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.btn-primary:hover { background: #000; }
+.call-line { font-size: 14px; text-align: center; }
+.link-inline { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
 .btn-small { width: auto; min-height: 36px; padding: 0 18px; border-radius: 6px; font-size: 14px; background: var(--paper); }
 .btn-small:hover { background: var(--soft); }
 .btn-cancel { border-color: var(--danger); color: var(--danger); }
@@ -218,6 +222,9 @@ button.field-btn:hover { background: var(--soft); }
 
 .answer { display: flex; justify-content: center; padding: 18px; border: 2px solid var(--ink); border-radius: 8px; outline: none; text-align: center; }
 .answer-text { font-size: 28px; font-weight: 700; }
+.answer-two { flex-direction: column; align-items: center; gap: 4px; }
+.answer-note { font-size: 14px; font-weight: 500; }
+.or { text-align: center; font-size: 14px; font-weight: 700; color: var(--gray); margin: -6px 0; }
 .answer:focus-visible { outline: 3px solid var(--link-blue); outline-offset: 3px; }
 /* Answer in the bin's colour. White text on these passes 4.5:1 (blue 4.9, green 5.0, black 14). */
 .ans-blue { background: var(--blue); border-color: var(--blue); color: #fff; }
@@ -273,7 +280,8 @@ button.field-btn:hover { background: var(--soft); }
 .switch input:checked + .switch-track::after { transform: translateX(20px); }
 .switch input:focus-visible + .switch-track { outline: 3px solid var(--link-blue); outline-offset: 2px; }
 
-.group-head { display: flex; justify-content: space-between; padding-right: 40px; /* SORTED sits over the ticks, not the ⊗ */ font-size: 12px; font-weight: 700; letter-spacing: 0.07em; color: var(--gray-2); }
+.group-head { display: flex; align-items: baseline; gap: 14px; /* SORTED sits over the ticks (on the left), then the name of the group */ font-size: 12px; font-weight: 700; letter-spacing: 0.07em; color: var(--gray-2); }
+.gh-sorted { color: var(--ink); }
 .saved-list { display: flex; flex-direction: column; margin-top: -4px; }
 .saved-row { position: relative; display: flex; align-items: center; gap: 12px; padding: 12px 4px 12px 0; border-bottom: 1px solid var(--line); }
 .saved-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-decoration: none; }
@@ -305,6 +313,9 @@ button.letter:hover { background: var(--soft); }
 .az-group { scroll-margin-top: 16px; display: flex; flex-direction: column; gap: 4px; }
 .az-group .rows { margin-top: 0; }
 .az-letter { font-size: 18px; font-weight: 700; }
+
+/* "Back to top" on the long A-Z page: fixed at the bottom right, shown after scrolling. */
+.to-top { position: fixed; z-index: 90; right: 16px; bottom: 20px; min-height: 44px; padding: 0 16px; border-radius: 999px; background: var(--ink); color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
 
 /* ---------- dialogs (Figma pop-up panels) ---------- */
 .modal { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: var(--gutter); }
@@ -342,7 +353,7 @@ textarea.input { resize: vertical; }
 .error { color: var(--danger); font-weight: 600; }
 
 /* ---------- toast and animation ---------- */
-.toast { position: fixed; z-index: 150; left: 50%; bottom: 20px; transform: translate(-50%, 20px); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 12px 16px; background: var(--ink); color: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); opacity: 0; transition: opacity 0.2s, transform 0.2s; font-size: 14px; }
+.toast { position: fixed; z-index: 150; left: 50%; width: max-content; bottom: 20px; transform: translate(-50%, 20px); display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px); padding: 12px 16px; background: var(--ink); color: #fff; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); opacity: 0; transition: opacity 0.2s, transform 0.2s; font-size: 14px; }
 .toast.is-on { opacity: 1; transform: translate(-50%, 0); }
 .toast-btn { color: #fff; font-weight: 700; padding: 4px 8px; min-height: 32px; text-decoration: underline; text-underline-offset: 3px; }
 
@@ -370,6 +381,11 @@ textarea.input { resize: vertical; }
 .source { font-size: 12px; color: var(--gray-2); }
 
 /* Help: searchable tips (details/summary), then the contact form. */
+.faq-group > summary { min-height: 48px; display: flex; align-items: center; padding: 0 14px; border: 1.5px solid var(--ink); border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; }
+.faq-group > summary { justify-content: space-between; }
+.faq-group > summary::after { content: "▽"; font-size: 14px; }
+.faq-group[open] > summary::after { content: "△"; }
+.faq-group[open] > summary { margin-bottom: 8px; }
 .faq { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
 .faq-item { border-bottom: 1px solid var(--line); }
 .faq-item summary { min-height: 44px; display: flex; align-items: center; padding: 10px 2px; font-size: 15px; font-weight: 600; cursor: pointer; }
@@ -380,7 +396,7 @@ textarea.input { resize: vertical; }
 .btn.is-current { border-color: var(--ink); background: var(--ink); color: #fff; }
 .btn[disabled] { display: flex; justify-content: space-between; color: var(--gray-2); border-color: var(--line); cursor: default; }
 .soon { font-size: 12px; font-weight: 600; }
-.source a { color: inherit; }
+.source a { color: inherit; display: inline-flex; align-items: center; gap: 4px; min-height: 44px; } /* 44 px tap area; the arrow shows it opens a new tab */
 .prep { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .prep-title { font-size: 15px; font-weight: 700; }
 .crash-text { display: flex; flex-direction: column; gap: var(--gap); }
@@ -414,12 +430,29 @@ a.option { text-decoration: none; }
 /* camera: scan failed */
 .scan-title { font-size: 17px; font-weight: 700; text-align: center; }
 
-/* calendar (Figma "10 Calendar pop-up") */
-.cal-month { font-size: 14px; font-weight: 700; letter-spacing: 0.08em; }
+/* calendar (Figma "10 Calendar pop-up"): example schedule, weekday names, today marked, a letter in each collection dot */
+.cal-example { font-size: 13px; }
+.cal-next { font-size: 14px; padding: 10px 12px; background: var(--soft); border-radius: 8px; }
+.cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cal-month { font-size: 14px; font-weight: 700; letter-spacing: 0.08em; text-align: center; }
+.cal-arrow { display: grid; place-items: center; width: 44px; height: 44px; flex: none; border: 1.5px solid var(--ink); border-radius: 8px; font-size: 26px; line-height: 1; }
+.cal-arrow:hover { background: var(--soft); }
+#cal-body { display: flex; flex-direction: column; gap: 8px; }
+.cal-week { display: grid; grid-template-columns: repeat(7, 1fr); margin-bottom: -4px; text-align: center; font-size: 12px; font-weight: 700; color: var(--gray-2); }
 .cal { display: grid; grid-template-columns: repeat(7, 1fr); border-top: 0.5px solid var(--line); border-left: 0.5px solid var(--line); }
-.cal-day { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 50px; padding-top: 4px; border-right: 0.5px solid var(--line); border-bottom: 0.5px solid var(--line); font-size: 11px; color: var(--gray-2); }
-.cal-legend { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gray-2); }
-.cal-legend img + * { margin-right: 6px; }
+.cal-day { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; width: 100%; height: 54px; padding: 4px 0 0; border-right: 0.5px solid var(--line); border-bottom: 0.5px solid var(--line); font-size: 12px; text-align: center; color: var(--gray-2); }
+.cal-day.has-bin { cursor: pointer; color: var(--ink); }
+.cal-day.has-bin:hover { background: var(--soft); }
+.cal-day.is-selected { background: var(--soft); box-shadow: inset 0 0 0 2px var(--ink); }
+.cal-num { display: inline-block; min-width: 20px; padding: 0 4px; border-radius: 999px; line-height: 18px; }
+.cal-num.is-today { background: var(--ink); color: #fff; font-weight: 700; }
+.cal-dot { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
+.cal-dot-blue { background: var(--blue); }
+.cal-dot-green { background: var(--green); }
+.cal-dot-black { background: var(--black-bin); }
+.cal-detail { min-height: 20px; font-size: 14px; font-weight: 600; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; color: var(--gray-2); }
+.cal-legend li { display: flex; align-items: center; gap: 6px; }
 
 /* map (Figma "11 Map pop-up") */
 .filters { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; }

@@ -100,16 +100,13 @@
     return binTag(ctx, item.bin);
   }
 
-  function listName(item) {
-    return item.options ? item.name + ' (it depends)' : item.name;
-  }
-
   // Figma "List row": picture, name, bin tag, line under it.
+  // An "it depends" item gets the same IT DEPENDS tag as in the Saved panel, so it is easy to see in a list.
   function itemRow(ctx, item) {
     return (
       '<li><a class="row" href="#/item/' + esc(item.id) + '">' + pic(item.img, 'ph-56', itemTone(item)) +
-      '<span class="row-text"><span class="row-title">' + esc(listName(item)) + '</span>' +
-      (item.options ? '' : binTag(ctx, item.bin)) + '</span></a></li>'
+      '<span class="row-text"><span class="row-title">' + esc(item.name) + '</span>' +
+      (item.options ? '<span class="tag tag-depends">IT DEPENDS</span>' : binTag(ctx, item.bin)) + '</span></a></li>'
     );
   }
 
@@ -131,13 +128,13 @@
     );
   }
 
-  // Figma "Nav bar": "← back" on the left, Saved and Menu on the right.
+  // Figma "Nav bar": "← Back" on the left, Saved and Menu on the right.
   // Change from Figma (team to confirm): a Home button was added here, and removed from the home screen,
   // where it only linked to the page you were already on.
   function navBar(ctx, fallback) {
     return (
       '<nav class="navbar" aria-label="Page">' +
-      '<a class="back" href="' + esc(fallback || '#/') + '" data-action="back" data-fallback="' + esc(fallback || '#/') + '">← back</a>' +
+      '<a class="back" href="' + esc(fallback || '#/') + '" data-action="back" data-fallback="' + esc(fallback || '#/') + '">← Back</a>' +
       '<div class="navbar-right">' +
       '<a class="icon-btn" href="#/" aria-label="Home">' + img('house.svg', 24) + '</a>' + savedButton(ctx) +
       '<button type="button" class="icon-btn" data-action="menu" aria-label="More">' + img('menu.svg', 24) + '</button>' +
@@ -163,7 +160,7 @@
       '<form class="search" data-form="search" role="search" autocomplete="off">' +
       '<label class="sr-only" for="q">Search for an item</label>' +
       '<div class="field">' +
-      '<input id="q" name="q" type="search" placeholder="' + esc(placeholderText || 'Search (i.e. "Plastic")') + '" value="' + esc(query || '') + '" ' +
+      '<input id="q" name="q" type="search" placeholder="' + esc(placeholderText || 'Search (e.g. "pizza box")') + '" value="' + esc(query || '') + '" ' +
       'autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search" aria-controls="suggest" aria-expanded="false">' +
       '<button type="button" class="field-btn" data-action="photo" aria-label="Search with a photo">' + img('camera.svg', 24) + '</button>' +
       '<button type="submit" class="field-btn" aria-label="Search">' + img('search.svg', 24) + '</button>' +
@@ -234,7 +231,7 @@
       '<button type="button" class="btn btn-outline" data-action="photo">Take a photo instead</button>' +
       '<button type="button" class="btn btn-outline" data-action="report" data-q="' + esc(q) + '">Report missing item</button>' +
       '<button type="button" class="btn btn-outline" data-action="call">Call 311</button>' +
-      '<p class="small muted">Tip: check the spelling, or try a simpler word (e.g. &ldquo;tube&rdquo; or &ldquo;rubber&rdquo;).</p>'
+      '<p class="small muted">Tip: check the spelling, or try a simpler word (e.g. &ldquo;bag&rdquo; or &ldquo;can&rdquo;).</p>'
     );
   }
 
@@ -266,6 +263,15 @@
         (opts.closeMatches.length ? label('CLOSE MATCHES') + rows(ctx, opts.closeMatches) : '') +
         '<p class="still">Still not it?</p>' +
         '<a class="link" href="' + esc(searchHref(q)) + '&amp;nf=1">Show &ldquo;We couldn\'t find it&rdquo; options</a>';
+    } else if (opts.relaxed && opts.relaxed.results.length && !opts.notFound) {
+      // Two words, nothing for both together ("plastic wrap"): results for each word on its own.
+      var said = opts.relaxed.words.map(function (w) { return '&ldquo;' + esc(w) + '&rdquo;'; }).join(' and ');
+      body = '<h1 class="h1 h1-md">Results for &ldquo;' + esc(q) + '&rdquo;</h1>' +
+        '<p class="body">Nothing matches all of those words together. Showing results for ' + said + ':</p>' +
+        '<p class="sr-only" role="status">' + opts.relaxed.results.length + ' results</p>' +
+        rows(ctx, opts.relaxed.results) +
+        '<p class="still">Still not it?</p>' +
+        '<a class="link" href="' + esc(searchHref(q)) + '&amp;nf=1">More ways to find it</a>';
     } else {
       body = noResult(ctx, q);
     }
@@ -331,10 +337,14 @@
 
     if (item.alsoDepot && !hasOptions) {
       // Figma "06": two answers, then the link to the map
-      h += answerBox(ctx, item.bin) +
-        '<section class="answer" aria-label="Or: bottle depot"><p class="answer-text">BOTTLE DEPOT</p></section>' +
+      // Two answers, each with its own line, and a visible "or" between them (so it is clear that it is one or the other).
+      var bb = ctx.data.BINS[item.bin];
+      h += '<section class="answer answer-two ans-' + esc(item.bin) + '" tabindex="-1" data-focus="answer" aria-label="Answer: ' + esc(bb.label) + ', ' + esc(bb.name) + '">' +
+        '<p class="answer-text">' + esc(bb.label) + '!</p><p class="answer-note">No deposit refund.</p></section>' +
+        '<p class="or" aria-hidden="true">or</p>' +
+        '<section class="answer answer-two" aria-label="Or: bottle depot"><p class="answer-text">BOTTLE DEPOT</p><p class="answer-note">Get your deposit back.</p></section>' +
         '<button type="button" class="link link-pin" data-action="panel" data-panel="map" data-filter="depot">' + img('pin.svg', 20) + 'Find location near me!</button>' +
-        '<p class="body">' + esc(item.how) + ' Drink containers can also go to a bottle depot for the deposit refund.</p>' +
+        '<p class="body">' + esc(item.how) + '</p>' +
         sourceLine(item) + '<div class="next-row"><a class="btn-next" href="#/search">NEXT ITEM →</a></div>';
       return frame(h);
     }
@@ -361,12 +371,14 @@
   function savedRow(ctx, r) {
     var it = r.item;
     var choiceLabel = it.options && r.entry.choice != null && it.options[r.entry.choice] ? it.options[r.entry.choice].label : '';
+    // Order in the row: tick (sorted) -> picture and name -> remove button. The tick is on the left, far from the remove button.
     return (
-      '<li class="saved-row' + (r.entry.sorted ? ' is-sorted' : '') + '">' + pic(it.img, 'ph-52', itemTone(it, r.entry.choice)) +
-      '<a class="saved-main" href="#/item/' + esc(it.id) + '"><span class="row-title">' + esc(it.name) + '</span>' +
-      (choiceLabel ? '<span class="row-sub">' + esc(choiceLabel) + '</span>' : '') + itemTag(ctx, it, r.entry.choice) + '</a>' +
+      '<li class="saved-row' + (r.entry.sorted ? ' is-sorted' : '') + '">' +
       '<label class="check"><input type="checkbox" data-change="sorted" data-id="' + esc(it.id) + '"' + (r.entry.sorted ? ' checked' : '') + '>' +
       '<span class="check-box" aria-hidden="true">' + img('checkbox-checked.svg', 24) + '</span><span class="sr-only">Sorted: ' + esc(it.name) + '</span></label>' +
+      pic(it.img, 'ph-52', itemTone(it, r.entry.choice)) +
+      '<a class="saved-main" href="#/item/' + esc(it.id) + '"><span class="row-title">' + esc(it.name) + '</span>' +
+      (choiceLabel ? '<span class="row-sub">' + esc(choiceLabel) + '</span>' : '') + itemTag(ctx, it, r.entry.choice) + '</a>' +
       '<button type="button" class="remove-btn" data-action="unsave" data-id="' + esc(it.id) + '" aria-label="Remove ' + esc(it.name) + ' from Saved">' + img('remove.svg', 24) + '</button>' +
       '</li>'
     );
@@ -374,7 +386,7 @@
 
   function savedGroup(ctx, title, list) {
     if (!list.length) return '';
-    return '<div class="group-head"><span>' + esc(title) + '</span><span>SORTED</span></div>' +
+    return '<div class="group-head"><span class="gh-sorted">SORTED</span><span>' + esc(title) + '</span></div>' +
       '<ul class="saved-list">' + list.map(function (r) { return savedRow(ctx, r); }).join('') + '</ul>';
   }
 
@@ -452,12 +464,12 @@
       navBar(ctx, '#/') + '<h1 class="h1 h1-lg">All items A–Z</h1>' +
       '<div class="field" role="search">' +
       '<label class="sr-only" for="az-filter">Filter the list</label>' +
-      '<input id="az-filter" type="search" placeholder="Filter the list…" autocomplete="off" spellcheck="false">' +
-      '<button type="button" class="field-btn" data-action="photo" aria-label="Search with a photo">' + img('camera.svg', 24) + '</button>' +
-      '<span class="field-btn" aria-hidden="true">' + img('search.svg', 24) + '</span></div>' +
+      '<input id="az-filter" type="search" placeholder="Search this list…" autocomplete="off" spellcheck="false"></div>' +
       '<div class="letters" role="group" aria-label="Jump to letter">' + nav + '</div>' +
       '<p id="az-none" class="small muted" hidden>No items match. Try the search instead.</p>' +
-      '<div class="az-body">' + body + '</div>'
+      '<div class="az-body">' + body + '</div>' +
+      // "Back to top": appears after scrolling down (app.js, "to-top"), because the letters scroll away on this long page.
+      '<button type="button" id="to-top" class="to-top" data-action="to-top" hidden>&uarr; Back to top</button>'
     );
   }
 
@@ -513,7 +525,9 @@
   // Where the answer comes from (the City page), under every item answer.
   function sourceLine(item) {
     if (!item.source) return '';
-    return '<p class="source">Source: <a href="' + esc(item.source) + '" target="_blank" rel="noopener">City of Calgary, What Goes Where</a></p>';
+    // The arrow and the hidden words tell that the link opens a new tab.
+    return '<p class="source">Source: <a href="' + esc(item.source) + '" target="_blank" rel="noopener">City of Calgary, What Goes Where ' +
+      '<span aria-hidden="true">&#8599;</span><span class="sr-only">(opens in a new tab)</span></a></p>';
   }
 
   // Crash course banner: the bin's own picture, then up to three items that go in it.
@@ -653,8 +667,9 @@
 
   var ISSUES = ['Issue Form', 'Missing item', 'Wrong answer', 'Problem with the app', 'Other'];
 
+  // "Prefer to call?" is a small text line under the form, so "Submit" is the main button of the pop-up.
   function callButton() {
-    return '<button type="button" class="btn btn-outline" data-action="call">Call Helpline (311)' + img('phone.svg', 20) + '</button>';
+    return '<p class="call-line">Prefer to call? <button type="button" class="link link-inline" data-action="call">Call Helpline (311)</button></p>';
   }
 
   // Figma "12 Help pop-up"
@@ -673,59 +688,64 @@
     ['Quick tips for regular users', 'Type the full name of an item and press search to jump straight to its answer. Pick a suggestion while typing. In A–Z, tap a letter to jump. After an answer, "Next item" takes you back to the search.'],
   ];
 
+  // The tips sit in one closed block, so the contact form is visible when Help opens (the block opens by itself when the person searches).
   function faqList() {
-    return '<div class="faq" id="faq">' + FAQ.map(function (f) {
-      return '<details class="faq-item"><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>';
-    }).join('') + '</div><p id="faq-none" class="small muted" hidden>No tips match. Ask us with the form below.</p>';
+    return '<details class="faq-group" id="faq-group"><summary class="faq-group-sum">Commonly asked questions</summary>' +
+      '<div class="faq" id="faq">' + FAQ.map(function (f) {
+        return '<details class="faq-item"><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>';
+      }).join('') + '</div></details><p id="faq-none" class="small muted" hidden>No tips match. Ask us with the form below.</p>';
   }
 
   function helpDialog(error) {
     return dialog('Need help?',
       '<label class="sr-only" for="help-q">Search help</label>' +
-      '<input class="input" id="help-q" type="search" autocomplete="off" placeholder="Search help (i.e. &quot;save&quot;)"' + (error ? '' : ' data-autofocus') + '>' +
+      '<input class="input" id="help-q" type="search" autocomplete="off" placeholder="Search help (e.g. &quot;save&quot;)"' + (error ? '' : ' data-autofocus') + '>' +
       faqList() +
       '<h3 class="label-caps help-contact">Still need help? Contact us</h3>' +
       '<form id="help-form" class="form" data-form="help" novalidate>' +
       '<label class="sr-only" for="help-type">Type of issue</label>' + dropdown('help-type', 'type', ISSUES, 'Issue Form') +
       '<label class="sr-only" for="help-issue">Issue</label>' +
-      '<input class="input' + (error ? ' has-error' : '') + '" id="help-issue" name="issue" type="text"' + (error ? ' data-autofocus' : '') + ' placeholder="Issue (i.e. &quot;missing item&quot;)"' +
+      '<input class="input' + (error ? ' has-error' : '') + '" id="help-issue" name="issue" type="text"' + (error ? ' data-autofocus' : '') + ' placeholder="Issue (e.g. &quot;missing item&quot;)"' +
       (error ? ' aria-invalid="true" aria-describedby="help-error"' : '') + '>' +
       (error ? '<p class="error" id="help-error" role="alert">' + esc(error) + '</p>' : '') +
       '<label class="sr-only" for="help-details">Other details</label>' +
       '<textarea class="input input-tall" id="help-details" name="details" placeholder="Other Details"></textarea>' +
-      '<button type="submit" class="btn btn-small">Submit</button></form>' +
-      '<div class="spacer" aria-hidden="true"></div>',
+      '<button type="submit" class="btn btn-primary">Submit</button></form>',
       callButton());
   }
 
   // Figma "12b Report missing item (from failed scan)"
-  function reportDialog(prefill, error, note, withPhoto) {
+  function reportDialog(prefill, error, note, withPhoto, email) {
     return dialog('Report missing item',
       '<form id="report-form" class="form" data-form="report" novalidate>' +
       '<input type="hidden" name="photo" value="' + (withPhoto ? '1' : '') + '">' +
       '<label class="sr-only" for="report-type">Type of issue</label>' + dropdown('report-type', 'type', ISSUES.slice(1), 'Missing item') +
       '<label class="sr-only" for="report-item">Item you were looking for</label>' +
-      '<input class="input' + (error ? ' has-error' : '') + '" id="report-item" name="what" type="text" data-autofocus placeholder="Item (i.e. &quot;bike tube&quot;)" value="' + esc(prefill) + '" required' +
+      '<input class="input' + (error ? ' has-error' : '') + '" id="report-item" name="what" type="text" data-autofocus placeholder="Item (e.g. &quot;bike tube&quot;)" value="' + esc(prefill) + '" required' +
       (error ? ' aria-invalid="true" aria-describedby="report-error"' : '') + '>' +
       (error ? '<p class="error" id="report-error" role="alert">' + esc(error) + '</p>' : '') +
       '<label class="sr-only" for="report-note">Other details</label>' +
       '<textarea class="input input-tall" id="report-note" name="note" placeholder="' + (withPhoto ? 'Photo from your scan is attached.' : 'Other Details') + '">' + esc(note || '') + '</textarea>' +
       (withPhoto ? '<div class="attached">' + placeholder('ph-56') + '<span>scan_photo.jpg — attached</span></div>' : '') +
-      '<div class="grey-box">' + img('bell-20.svg', 20) + '<p>We usually reply within 2 business days. You\'ll get a notification telling you which bin it goes in.</p></div>' +
-      '<button type="submit" class="btn btn-small">Submit</button></form>',
+      // Demo: the email is not stored or sent. The field only shows where a reply would go in the real service.
+      '<label class="sr-only" for="report-email">Your email (optional). Demo only: nothing is sent.</label>' +
+      '<input class="input" id="report-email" name="email" type="email" autocomplete="off" placeholder="Email (optional)" aria-describedby="report-email-hint" value="' + esc(email || '') + '">' +
+      '<p class="small muted" id="report-email-hint">Demo only: nothing is sent. In the real service, the reply would go to this email.</p>' +
+      '<div class="grey-box">' + img('bell-20.svg', 20) + '<p>We usually reply within 2 business days.</p></div>' +
+      '<button type="submit" class="btn btn-primary">Submit</button></form>',
       callButton(), { hideTitle: true });
   }
 
   // Figma "12c Report sent + notification"
-  function reportSentDialog(what) {
+  function reportSentDialog(what, email) {
     return dialog('Report sent',
       '<div class="confirm-box">' + img('check-22.svg', 22) +
       '<p>Thanks! We got your report about &ldquo;' + esc(what) + '&rdquo;. Expect an answer within 2 business days.</p></div>' +
       '<p class="small muted">Until then, keep it aside. Don\'t put it in a cart if you\'re not sure.</p>' +
-      '<p class="small muted">Prototype: nothing was really sent.</p>' +
-      label('LATER: NOTIFICATION') +
+      '<p class="small muted">Prototype: nothing was really sent.' + (email ? ' In the real service, the reply would go to ' + esc(email) + '.' : '') + '</p>' +
+      label('EXAMPLE OF A REPLY (DEMO)') +
       '<div class="notif">' + img('bell-22.svg', 22) + '<div class="notif-text">' +
-      '<p class="notif-app">What Goes Where · now</p>' +
+      '<p class="notif-app">What Goes Where · example</p>' +
       '<p class="notif-title">Your ' + esc(what) + ' goes in the Black bin</p>' +
       '<p>Example reply. Tap to open the item and add it to your list.</p></div></div>',
       '<button type="button" class="btn btn-outline" data-action="close-modal">Done</button>');
@@ -733,10 +753,9 @@
 
   // Figma "12d call confirmation"
   function callDialog() {
-    return dialog('311 Confirmation',
-      '<div class="confirm-box">' + img('check-22.svg', 22) +
-      '<p>Please confirm that you would like to call 311, the following confirmation will redirect you to a direct call!</p></div>',
-      '<a class="btn btn-outline" href="tel:311">Call 311' + img('phone.svg', 20) + '</a>' +
+    return dialog('Call 311',
+      '<div class="confirm-box"><p><strong>Call 311 now?</strong> Your phone will open its dialer.</p></div>',
+      '<a class="btn btn-outline" href="tel:311" aria-label="Call 311">Call' + img('phone.svg', 20) + '</a>' +
       '<button type="button" class="btn btn-outline btn-cancel" data-action="close-modal">Cancel</button>');
   }
 
@@ -754,31 +773,109 @@
       }).join('') + '</div>', '', { hideTitle: true });
   }
 
-  // Figma "10 Calendar pop-up". Example schedule: green every week, blue and black on alternate weeks.
-  function calendarDialog(place) {
-    var now = new Date();
-    var year = now.getFullYear();
-    var month = now.getMonth();
-    var days = new Date(year, month + 1, 0).getDate();
-    var monthName = now.toLocaleString('en', { month: 'long' }).toUpperCase();
-    var NAMES = { blue: 'Blue bin (recycling)', green: 'Green bin (compost)', black: 'Black bin (garbage)' };
-    var cells = '';
-    for (var d = 1; d <= days; d++) {
-      var bin = d % 7 === 3 ? 'green' : d % 7 === 2 ? (Math.floor(d / 7) % 2 === 0 ? 'blue' : 'black') : '';
-      cells += '<div class="cal-day"' + (bin ? ' aria-label="' + monthName + ' ' + d + ': ' + NAMES[bin] + '"' : '') + '>' +
-        '<span aria-hidden="' + (bin ? 'true' : 'false') + '">' + d + '</span>' + (bin ? img('dot-' + bin + '.svg', 7) : '') + '</div>';
+  // Figma "10 Calendar pop-up". Example schedule (made-up data): green every Tuesday; blue and black on alternate Mondays.
+  var CAL_NAMES = { blue: 'Blue bin (recycling)', green: 'Green bin (compost)', black: 'Black bin (garbage)' };
+  var CAL_LETTER = { blue: 'B', green: 'G', black: 'K' };
+  var CAL_WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+  var CAL_WEEKDAYS_LONG = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+  // Which bin is collected on a date (month is 0-11), or ''.
+  function calBin(year, month, day) {
+    var wd = new Date(year, month, day).getDay();
+    if (wd === 2) return 'green';
+    if (wd === 1) {
+      // alternate Mondays: count the weeks since a fixed Monday (5 Jan 2026)
+      var weeks = Math.floor(Math.round((Date.UTC(year, month, day) - Date.UTC(2026, 0, 5)) / 86400000) / 7);
+      return weeks % 2 === 0 ? 'blue' : 'black';
     }
-    for (var e = days; e % 7 !== 0; e++) cells += '<div class="cal-day" aria-hidden="true"></div>';
+    return '';
+  }
+
+  function calKey(year, month, day) {
+    return year + '-' + (month + 1) + '-' + day;
+  }
+
+  function calLongDate(date) {
+    return CAL_WEEKDAYS_LONG[date.getDay()] + ' ' + date.toLocaleString('en', { month: 'long' }) + ' ' + date.getDate();
+  }
+
+  // "Tuesday, December 1: Green bin (compost)" for a key made by calKey, or ''.
+  function calDetail(key) {
+    if (!key) return 'Tap a date with a letter to see which bin is collected.';
+    var p = key.split('-').map(Number);
+    var bin = calBin(p[0], p[1] - 1, p[2]);
+    if (!bin) return '';
+    return calLongDate(new Date(p[0], p[1] - 1, p[2])) + ': ' + CAL_NAMES[bin];
+  }
+
+  // The next collection from today: "Next collection: Tuesday December 1, Green bin (compost)".
+  function calNext() {
+    var t = new Date();
+    for (var i = 0; i < 14; i++) {
+      var d = new Date(t.getFullYear(), t.getMonth(), t.getDate() + i);
+      var bin = calBin(d.getFullYear(), d.getMonth(), d.getDate());
+      if (bin) {
+        return 'Next collection: <strong>' + (i === 0 ? 'Today' : esc(calLongDate(d))) + '</strong>, ' + esc(CAL_NAMES[bin]);
+      }
+    }
+    return '';
+  }
+
+  // The part that changes when the person moves to another month or taps a date:
+  // arrows and month name, weekday headings, the days, and the line for the selected date.
+  // offset = months from the current month; selected = a key made by calKey, or null.
+  function calendarBody(place, offset, selected) {
+    var today = new Date();
+    var first = new Date(today.getFullYear(), today.getMonth() + (offset || 0), 1);
+    var year = first.getFullYear();
+    var month = first.getMonth();
+    var days = new Date(year, month + 1, 0).getDate();
+    var title = first.toLocaleString('en', { month: 'long' }).toUpperCase() + ' ' + year;
+    var cells = '';
+    var i, d;
+    for (i = 0; i < first.getDay(); i++) cells += '<div class="cal-day" aria-hidden="true"></div>';
+    for (d = 1; d <= days; d++) {
+      var bin = calBin(year, month, d);
+      var isToday = year === today.getFullYear() && month === today.getMonth() && d === today.getDate();
+      var key = calKey(year, month, d);
+      var num = '<span class="cal-num' + (isToday ? ' is-today' : '') + '">' + d + '</span>';
+      var longDate = CAL_WEEKDAYS_LONG[new Date(year, month, d).getDay()] + ' ' + first.toLocaleString('en', { month: 'long' }) + ' ' + d;
+      if (bin) {
+        cells += '<button type="button" class="cal-day has-bin' + (key === selected ? ' is-selected' : '') + '" data-action="cal-day" data-key="' + key + '" ' +
+          'aria-pressed="' + (key === selected) + '" aria-label="' + longDate + (isToday ? ' (today)' : '') + ': ' + CAL_NAMES[bin] + '">' +
+          num + '<span class="cal-dot cal-dot-' + bin + '" aria-hidden="true">' + CAL_LETTER[bin] + '</span></button>';
+      } else {
+        cells += '<div class="cal-day"' + (isToday ? ' aria-label="' + longDate + ' (today)"' : '') + '>' + num + '</div>';
+      }
+    }
+    var week = CAL_WEEKDAYS.map(function (w, k) {
+      return '<span aria-label="' + CAL_WEEKDAYS_LONG[k] + '">' + w + '</span>';
+    }).join('');
+    return (
+      '<div class="cal-nav">' +
+      '<button type="button" class="cal-arrow" data-action="cal-nav" data-dir="-1" aria-label="Previous month">&lsaquo;</button>' +
+      '<p class="cal-month" id="cal-month">' + esc(title + (place ? ' · ' + place : '')) + '</p>' +
+      '<button type="button" class="cal-arrow" data-action="cal-nav" data-dir="1" aria-label="Next month">&rsaquo;</button></div>' +
+      '<div class="cal-week" aria-hidden="false">' + week + '</div>' +
+      '<div class="cal" aria-label="Collection days for ' + esc(title) + '">' + cells + '</div>' +
+      '<p class="cal-detail" id="cal-detail" role="status">' + esc(calDetail(selected)) + '</p>'
+    );
+  }
+
+  function calendarDialog(place) {
     return dialog('Calendar Schedule',
+      '<p class="cal-example"><strong>Example schedule.</strong> The real one depends on your address.</p>' +
       '<form class="search" data-form="place" role="search">' +
       '<label class="sr-only" for="place-q">Your address</label>' +
-      '<div class="field"><input id="place-q" name="q" type="search" placeholder="Search (i.e. &quot;Rundle&quot;)" autocomplete="off">' +
+      '<div class="field"><input id="place-q" name="q" type="search" placeholder="Search (e.g. &quot;Rundle&quot;)" autocomplete="off">' +
       '<button type="submit" class="field-btn" aria-label="Search">' + img('search.svg', 24) + '</button></div></form>' +
       '<button type="button" class="link" data-action="find-me">Find me!</button>' +
-      '<p class="cal-month">' + (place ? esc(monthName + ' · ' + place) : monthName) + '</p>' +
-      '<div class="cal" role="list" aria-label="Collection days">' + cells + '</div>' +
-      '<p class="cal-legend">' + img('dot-blue.svg', 7) + 'Blue ' + img('dot-green.svg', 7) + 'Green ' + img('dot-black.svg', 7) + 'Black</p>' +
-      '<p class="small muted">Example schedule. The real one depends on your address.</p>',
+      '<p class="cal-next" id="cal-next">' + calNext() + '</p>' +
+      '<div id="cal-body">' + calendarBody(place, 0, null) + '</div>' +
+      '<ul class="cal-legend" aria-label="Legend">' +
+      ['blue', 'green', 'black'].map(function (b) {
+        return '<li><span class="cal-dot cal-dot-' + b + '" aria-hidden="true">' + CAL_LETTER[b] + '</span>' + esc(CAL_NAMES[b]) + '</li>';
+      }).join('') + '</ul>',
       '', { hideTitle: true });
   }
 
@@ -801,7 +898,7 @@
     return dialog('Special Disposal Centres',
       '<form class="search" data-form="place" role="search">' +
       '<label class="sr-only" for="place-q">Search a place</label>' +
-      '<div class="field"><input id="place-q" name="q" type="search" placeholder="Search (i.e. &quot;Bundle&quot;)" autocomplete="off">' +
+      '<div class="field"><input id="place-q" name="q" type="search" placeholder="Search (e.g. &quot;Rundle&quot;)" autocomplete="off">' +
       '<button type="submit" class="field-btn" aria-label="Search">' + img('search.svg', 24) + '</button></div></form>' +
       '<button type="button" class="link" data-action="find-me">Find me!</button>' +
       '<fieldset class="filters"><legend class="sr-only">Show on the map</legend>' + filters + '</fieldset>' +
@@ -860,7 +957,7 @@
     notFoundPage: notFoundPage, stubDialog: stubDialog, menuDialog: menuDialog, howSavingDialog: howSavingDialog,
     photoDialog: photoDialog, scanFailedDialog: scanFailedDialog, helpDialog: helpDialog,
     reportDialog: reportDialog, reportSentDialog: reportSentDialog, callDialog: callDialog,
-    languageDialog: languageDialog, calendarDialog: calendarDialog, mapDialog: mapDialog, pinCard: pinCard,
+    languageDialog: languageDialog, calendarDialog: calendarDialog, calendarBody: calendarBody, calNext: calNext, calDetail: calDetail, calKey: calKey, mapDialog: mapDialog, pinCard: pinCard,
     buildingDialog: buildingDialog, addressList: addressList,
     confirmDialog: confirmDialog, suggestList: suggestList,
   };

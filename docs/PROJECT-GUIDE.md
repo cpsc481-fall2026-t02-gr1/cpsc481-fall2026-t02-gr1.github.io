@@ -23,7 +23,7 @@ Read this first if you are in the team. Section 0 says where the project stands 
 - Language: English is selected and the other languages are marked "coming soon" before you pick, so it is not a dead end.
 - Building guide: address with suggestions, "your building" page, building-specific item pages, and "details unavailable" for unknown addresses.
 
-**Real data and pictures**: 40 items with answers from the City of Calgary guide (shortened), crash course text from the City's pages, and a picture for every item, category and bin (Fluent Emoji 3D).
+**Real data and pictures**: 44 items with answers from the City of Calgary guide (shortened), crash course text from the City's pages, and a picture for every item, category and bin (Fluent Emoji 3D).
 
 **Placeholders**: the sub-category groups (made up by us) and everything in `data/demo.js` (sites, addresses, schedule).
 
@@ -117,7 +117,7 @@ The order matters because each file uses the ones loaded before it. `app.js` is 
 
 `data/demo.js` holds the made-up data for the demo screens: drop-off sites on the map, building addresses and the list of languages. The rest of this section is about `data/items.js`.
 
-A list of 40 items. Each item has:
+A list of 44 items. Each item has:
 - a **name** ("Pizza box"),
 - a **category** ("Paper and Cardboard") and, if that category has sub-categories, a **sub** ("Cardboard"),
 - a **bin**: blue, green, black or drop-off,

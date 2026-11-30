@@ -28,6 +28,12 @@ s.restore(removed);
 assert.strictEqual(s.isSaved('pop-can'), true, 'undo works');
 assert.strictEqual(s.unsave('nope'), null);
 
+// the one-time message about auto-save: shown once, remembered
+assert.strictEqual(s.getAutosaveNoteSeen(), false, 'not seen at first');
+s.setAutosaveNoteSeen();
+assert.strictEqual(s.getAutosaveNoteSeen(), true);
+assert.strictEqual(createStore(st).getAutosaveNoteSeen(), true, 'remembered after a reload');
+
 // sorted + removeSorted
 s.setSorted('cup', true);
 assert.strictEqual(s.getEntry('cup').sorted, true);

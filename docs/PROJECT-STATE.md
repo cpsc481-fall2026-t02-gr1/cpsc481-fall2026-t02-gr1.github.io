@@ -25,6 +25,24 @@ Short summary of where the vertical prototype is. For how it works inside, see [
 - **Added:** a footer saying it is a student prototype.
 - **Added:** a "Skip to content" link. It's invisible until you press Tab, and it jumps past the nav bar. It's of little use on a phone; it's there for keyboard users when the site is used on a computer.
 
+## Changes after the heuristic evaluation (30 Nov 2026)
+
+From our own heuristic evaluation (`Design Portfolio II/Final portfolio/Heuristic evaluation - merged team list.md`) and the peer feedback:
+
+- **Back gesture with a pop-up:** the phone's Back button now closes the pop-up and stays on the screen (each pop-up adds one history entry; links inside a pop-up replace it).
+- **Search:** four items added from the City pages (plastic bottle, cat litter and pet waste, yard waste, light bulb: 44 items in all). A search with two words and no match for both shows the results for each word. "recycling", "garbage" and "compost" open that bin's page. The no-result tip now suggests words that work.
+- **Items that depend:** "IT DEPENDS" tag in lists (as in Saved), not "(it depends)" in the name.
+- **Bottle depot items:** two answers with a visible "or" and a line in each ("No deposit refund." / "Get your deposit back.").
+- **Saving:** auto-save only when the person opens an item by tapping or searching, not when going back or reloading (a removed item no longer comes back). A one-time message explains auto-save, with a "Turn off" button.
+- **Saved panel:** the sorted tick is on the left of each row (tick, picture and name, remove button); the heading is SORTED then the group name.
+- **Source link:** ↗ icon and a 44 px tap area.
+- **A–Z:** the filter field has no camera and no magnifier ("Search this list…"); a "Back to top" button appears after scrolling.
+- **Help and report:** Submit is the main button and "Prefer to call? Call Helpline (311)" is a text line under it; the tips are in a closed "Commonly asked questions" block; the report form has an optional email field marked "Demo only: nothing is sent" and no longer promises a notification.
+- **311 pop-up:** "Call 311 now?" with Call and Cancel.
+- **Calendar:** "Example schedule" at the top, the next collection, today marked, weekday names, month arrows, a letter (B, G, K) in larger dots, the bin name for a tapped date. The demo schedule now follows the weekday (green every Tuesday, blue and black on alternate Mondays).
+- **Wording:** "e.g." instead of "i.e." (and "Rundle" in the map example); "← Back" with a capital.
+- **Not done (needs the Figma file):** other colours for the blue and green map markers (the marker icons are Figma exports in `assets/`).
+
 ## Done in the vertical prototype
 
 **Fully working:**
@@ -34,7 +52,7 @@ Short summary of where the vertical prototype is. For how it works inside, see [
 - Browsing: categories → sub-categories → items, A–Z list with filter, crash course page for each bin, ☰ menu.
 - Help: searchable tips (how to search, "It depends", saving, drop-offs, Eco Centres, shortcuts), then the contact form and Call 311.
 
-**Real data:** 40 items with answers from the City of Calgary "What Goes Where" guide (checked November 2026, shortened), and crash course text from the City's pages on preparing each cart. As agreed with the professor, it's not the whole guide: the walkthrough items plus common ones.
+**Real data:** 44 items with answers from the City of Calgary "What Goes Where" guide (checked November 2026, shortened), and crash course text from the City's pages on preparing each cart. As agreed with the professor, it's not the whole guide: the walkthrough items plus common ones.
 
 **Pictures:** every item, category, sub-category and bin has one (Fluent Emoji 3D, MIT licence, cited).
 

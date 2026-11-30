@@ -16,7 +16,7 @@
     var state = read();
 
     function blank() {
-      return { saved: [], autosave: defaultAutosave, recent: [] };
+      return { saved: [], autosave: defaultAutosave, recent: [], noteSeen: false };
     }
 
     function read() {
@@ -31,6 +31,7 @@
               }),
               autosave: typeof d.autosave === 'boolean' ? d.autosave : defaultAutosave,
               recent: Array.isArray(d.recent) ? d.recent.filter(function (q) { return typeof q === 'string'; }) : [],
+              noteSeen: d.noteSeen === true,
             };
           }
         }
@@ -135,6 +136,15 @@
       },
       setAutosave: function (value) {
         state.autosave = !!value;
+        changed();
+      },
+      // The one-time message "We save the items you open..." has been shown (it appears after the first automatic save).
+      getAutosaveNoteSeen: function () {
+        return state.noteSeen;
+      },
+      setAutosaveNoteSeen: function () {
+        if (state.noteSeen) return;
+        state.noteSeen = true;
         changed();
       },
       getRecent: function () {

@@ -31,6 +31,28 @@ assert.strictEqual(S.suggest('bike tube', D.ITEMS), null, 'no suggestion that le
 assert.strictEqual(S.suggest('car parts', D.ITEMS), null);
 assert.strictEqual(S.suggest('', D.ITEMS), null);
 
+// items added after the heuristic evaluation (answers checked on calgary.ca)
+['plastic bottle', 'water bottle', 'pop bottle', 'light bulb', 'cat litter', 'yard waste', 'leaves'].forEach(function (q) {
+  assert.ok(ids(q).length > 0, q + ' must find an item');
+});
+assert.strictEqual(ids('plastic bottle')[0], 'plastic-bottle');
+assert.strictEqual(ids('light bulb')[0], 'light-bulb');
+
+// bin words open the bin page
+assert.strictEqual(S.binFor('Recycling'), 'blue');
+assert.strictEqual(S.binFor(' garbage '), 'black');
+assert.strictEqual(S.binFor('compost'), 'green');
+assert.strictEqual(S.binFor('blue bin'), 'blue');
+assert.strictEqual(S.binFor('pizza'), null);
+assert.strictEqual(S.binFor(''), null);
+
+// two words, nothing for both together: results for each word
+var each = S.searchEach('plastic spoon', D.ITEMS);
+assert.deepStrictEqual(each.words, ['plastic'], 'only the word that finds something is listed');
+assert.ok(each.results.length > 0, 'results for "plastic"');
+assert.strictEqual(S.searchEach('plastic', D.ITEMS).results.length, 0, 'one word: no fallback');
+assert.strictEqual(S.searchEach('bike tube', D.ITEMS).results.length, 0, 'no word known: still no result');
+
 // helpers
 assert.strictEqual(S.normalize('  Café -  Cup! '), 'cafe cup');
 assert.strictEqual(S.distance('kitten', 'sitting'), 3);

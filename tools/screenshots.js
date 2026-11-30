@@ -30,21 +30,26 @@ var ALL_SORTED = { saved: [
   { id: 'diaper', ts: now, sorted: true },
 ], autosave: true, recent: [] };
 
+// Nothing saved, auto-save on, and the one-time "we save the items you open" message already shown (so it does not cover the screen).
+var NOTE_SEEN = { saved: [], autosave: true, recent: [], noteSeen: true };
+
 // [file name, address, saved data, steps, full page]
-// steps: ['click', css] | ['type', css, text] | ['submit', css] | ['wait', ms]
+// steps: ['click', css] | ['type', css, text] | ['submit', css] | ['wait', ms] | ['scroll', px]
+//        | ['open', '#/item/x']  taps a link to that address, like a person does (an item opened this way is saved by auto-save;
+//          an item opened by loading its address directly is not).
 var SHOTS = [
   ['01-home', '#/', null, [], true],
   ['02-search-suggestions', '#/', null, [['type', '#q', 'piz']], false],
   ['03-search-results', '#/search?q=can', null, [], true],
   ['04-did-you-mean', '#/search?q=cardbord', null, [], false],
   ['05-no-result', '#/search?q=bike%20tube', null, [], true],
-  ['06-item-blue-bin', '#/item/glass-jar', null, [], true],
-  ['07-item-green-bin', '#/item/banana-peel', null, [], true],
-  ['08-item-black-bin', '#/item/diaper', null, [], true],
-  ['09-item-it-depends', '#/item/pizza-box', null, [], true],
-  ['10-item-it-depends-chosen', '#/item/pizza-box', null, [['click', '[data-action="choose"][data-choice="0"]'], ['wait', 1500]], true],
-  ['11-item-hazardous', '#/item/battery', null, [], true],
-  ['12-item-bottle-depot', '#/item/pop-can', null, [], true],
+  ['06-item-blue-bin', '#/', NOTE_SEEN, [['open', '#/item/glass-jar']], true],
+  ['07-item-green-bin', '#/', NOTE_SEEN, [['open', '#/item/banana-peel']], true],
+  ['08-item-black-bin', '#/', NOTE_SEEN, [['open', '#/item/diaper']], true],
+  ['09-item-it-depends', '#/', NOTE_SEEN, [['open', '#/item/pizza-box']], true],
+  ['10-item-it-depends-chosen', '#/', NOTE_SEEN, [['open', '#/item/pizza-box'], ['click', '[data-action="choose"][data-choice="0"]'], ['wait', 1500]], true],
+  ['11-item-hazardous', '#/', NOTE_SEEN, [['open', '#/item/battery']], true],
+  ['12-item-bottle-depot', '#/', NOTE_SEEN, [['open', '#/item/pop-can']], true],
   ['13-saved', '#/saved', SOME_SAVED, [], true],
   ['14-saved-all-sorted', '#/saved', ALL_SORTED, [], true],
   ['15-saved-how-saving-works', '#/saved', SOME_SAVED, [['click', '[data-action="how-saving"]']], false],
@@ -58,7 +63,7 @@ var SHOTS = [
   ['23-crash-course-drop-off', '#/bin/dropoff', null, [], true],
   ['24-menu', '#/az', null, [['click', '[data-action="menu"]']], false],
   ['25-camera', '#/', null, [['click', '[data-action="photo"]']], false],
-  ['26-photo-result', '#/scan/pop-can', null, [], true],
+  ['26-photo-result', '#/', NOTE_SEEN, [['open', '#/scan/pop-can']], true],
   ['27-photo-not-recognised', '#/', null, [['click', '[data-action="photo"]'], ['click', '[data-action="photo-browse"]']], false],
   ['28-report-missing-item', '#/', null, [['click', '[data-action="photo"]'], ['click', '[data-action="photo-browse"]'], ['click', '.dialog [data-action="report"]']], false],
   ['29-report-sent', '#/', null, [['click', '[data-action="photo"]'], ['click', '[data-action="photo-browse"]'], ['click', '.dialog [data-action="report"]'], ['type', '#report-item', 'bike tube'], ['submit', 'form[data-form="report"]']], false],
@@ -66,14 +71,18 @@ var SHOTS = [
   ['31-help-search', '#/', null, [['click', '[data-panel="help"]'], ['type', '#help-q', 'drop']], false],
   ['32-call-311', '#/search?q=bike%20tube', null, [['click', '[data-action="call"]']], false],
   ['33-language', '#/', null, [['click', '[data-panel="language"]']], false],
-  ['34-calendar', '#/', null, [['click', '[data-panel="calendar"]']], false],
+  ['34-calendar', '#/', null, [['click', '[data-panel="calendar"]'], ['click', '.cal-day.has-bin']], false],
   ['35-map', '#/', null, [['click', '[data-panel="map"]']], false],
   ['36-map-site-card', '#/', null, [['click', '[data-panel="map"]'], ['click', '.pin']], false],
   ['37-building-address', '#/', null, [['click', '[data-panel="building"]'], ['type', '#addr', '123']], false],
   ['38-building', '#/building/123-example-st-nw', null, [], true],
-  ['39-building-item', '#/building/123-example-st-nw/food-scraps', null, [], true],
+  ['39-building-item', '#/', NOTE_SEEN, [['open', '#/building/123-example-st-nw/food-scraps']], true],
   ['40-building-unknown', '#/building/unknown', null, [], true],
   ['41-page-not-found', '#/item/does-not-exist', null, [], false],
+  // added after the heuristic evaluation
+  ['42-autosave-note', '#/', null, [['open', '#/item/glass-jar'], ['wait', 600]], false],
+  ['43-a-z-back-to-top', '#/az', null, [['scroll', 1400]], false],
+  ['44-search-two-words', '#/search?q=plastic%20spoon', null, [], false],
 ];
 
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
@@ -125,6 +134,8 @@ function getJSON(url) {
         if (st[0] === 'click') await ev('(function(){var e=document.querySelector(' + sel + '); if(!e) throw new Error("missing " + ' + sel + '); e.click(); return 1})()');
         if (st[0] === 'type') await ev('(function(){var e=document.querySelector(' + sel + '); e.focus(); e.value=' + JSON.stringify(st[2]) + '; e.dispatchEvent(new Event("input",{bubbles:true})); return 1})()');
         if (st[0] === 'submit') await ev('(function(){document.querySelector(' + sel + ').requestSubmit(); return 1})()');
+        if (st[0] === 'open') await ev('(function(){var a=document.createElement("a"); a.setAttribute("href", ' + sel + '); document.body.appendChild(a); a.click(); a.remove(); return 1})()');
+        if (st[0] === 'scroll') await ev('(function(){window.scrollTo(0,' + st[1] + '); window.dispatchEvent(new Event("scroll")); return 1})()');
         if (st[0] === 'wait') await sleep(st[1]);
         await sleep(500);
       }
