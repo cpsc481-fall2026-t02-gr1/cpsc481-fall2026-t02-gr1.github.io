@@ -696,7 +696,7 @@
       }).join('') + '</div></details><p id="faq-none" class="small muted" hidden>No tips match. Ask us with the form below.</p>';
   }
 
-  function helpDialog(error) {
+  function helpDialog(error, email) {
     return dialog('Need help?',
       '<label class="sr-only" for="help-q">Search help</label>' +
       '<input class="input" id="help-q" type="search" autocomplete="off" placeholder="Search help (e.g. &quot;save&quot;)"' + (error ? '' : ' data-autofocus') + '>' +
@@ -710,6 +710,9 @@
       (error ? '<p class="error" id="help-error" role="alert">' + esc(error) + '</p>' : '') +
       '<label class="sr-only" for="help-details">Other details</label>' +
       '<textarea class="input input-tall" id="help-details" name="details" placeholder="Other Details"></textarea>' +
+      '<label class="sr-only" for="help-email">Your email (optional). Demo only: nothing is sent.</label>' +
+      '<input class="input" id="help-email" name="email" type="email" autocomplete="off" placeholder="Email (optional)" aria-describedby="help-email-hint" value="' + esc(email || '') + '">' +
+      '<p class="small muted" id="help-email-hint">Optional. We send the answer to this email. <strong>Demo only: nothing is sent.</strong></p>' +
       '<button type="submit" class="btn btn-primary">Submit</button></form>',
       callButton());
   }
@@ -730,24 +733,43 @@
       // Demo: the email is not stored or sent. The field only shows where a reply would go in the real service.
       '<label class="sr-only" for="report-email">Your email (optional). Demo only: nothing is sent.</label>' +
       '<input class="input" id="report-email" name="email" type="email" autocomplete="off" placeholder="Email (optional)" aria-describedby="report-email-hint" value="' + esc(email || '') + '">' +
-      '<p class="small muted" id="report-email-hint">Demo only: nothing is sent. In the real service, the reply would go to this email.</p>' +
-      '<div class="grey-box">' + img('bell-20.svg', 20) + '<p>We usually reply within 2 business days.</p></div>' +
+      '<p class="small muted" id="report-email-hint">Optional. We send the answer to this email. <strong>Demo only: nothing is sent.</strong></p>' +
+      '<div class="grey-box">' + img('info-24.svg', 20) + '<p>We reply by email within 2 business days.</p></div>' +
       '<button type="submit" class="btn btn-primary">Submit</button></form>',
       callButton(), { hideTitle: true });
   }
 
-  // Figma "12c Report sent + notification"
+  // Figma "12c Report sent". We answer by email (a web page cannot send notifications), so the screen says that
+  // an email will arrive and that the report will be dealt with soon. Demo: nothing is really sent.
+  function emailLine(email, what) {
+    return email
+      ? '<p><strong>You will get an email at ' + esc(email) + '</strong> with the answer. We will deal with ' + what + ' soon (within 2 business days).</p>'
+      : '<p>You did not give an email, so we cannot send you the answer. Search again in a few days, or call 311 if it is urgent.</p>';
+  }
+
   function reportSentDialog(what, email) {
     return dialog('Report sent',
       '<div class="confirm-box">' + img('check-22.svg', 22) +
-      '<p>Thanks! We got your report about &ldquo;' + esc(what) + '&rdquo;. Expect an answer within 2 business days.</p></div>' +
+      '<p>Thanks! We got your report about &ldquo;' + esc(what) + '&rdquo;.</p></div>' +
+      emailLine(email, 'your report') +
       '<p class="small muted">Until then, keep it aside. Don\'t put it in a cart if you\'re not sure.</p>' +
-      '<p class="small muted">Prototype: nothing was really sent.' + (email ? ' In the real service, the reply would go to ' + esc(email) + '.' : '') + '</p>' +
-      label('EXAMPLE OF A REPLY (DEMO)') +
-      '<div class="notif">' + img('bell-22.svg', 22) + '<div class="notif-text">' +
-      '<p class="notif-app">What Goes Where · example</p>' +
-      '<p class="notif-title">Your ' + esc(what) + ' goes in the Black bin</p>' +
-      '<p>Example reply. Tap to open the item and add it to your list.</p></div></div>',
+      '<p class="small muted"><strong>Demo only:</strong> nothing was really sent.</p>' +
+      (email
+        ? label('EXAMPLE OF THE EMAIL (DEMO)') +
+          '<div class="mail"><p class="mail-head">To: ' + esc(email) + '</p>' +
+          '<p class="mail-subject">Your ' + esc(what) + ' goes in the Black bin</p>' +
+          '<p>Example reply. The real answer would arrive like this.</p></div>'
+        : ''),
+      '<button type="button" class="btn btn-outline" data-action="close-modal">Done</button>');
+  }
+
+  // The Help form has its own confirmation (it is a message to us, not a missing item, so no example bin answer).
+  function helpSentDialog(email) {
+    return dialog('Message sent',
+      '<div class="confirm-box">' + img('check-22.svg', 22) +
+      '<p>Thanks! We got your message.</p></div>' +
+      emailLine(email, 'your message') +
+      '<p class="small muted"><strong>Demo only:</strong> nothing was really sent.</p>',
       '<button type="button" class="btn btn-outline" data-action="close-modal">Done</button>');
   }
 
@@ -956,7 +978,7 @@
     buildingPage: buildingPage, buildingUnknownPage: buildingUnknownPage,
     notFoundPage: notFoundPage, stubDialog: stubDialog, menuDialog: menuDialog, howSavingDialog: howSavingDialog,
     photoDialog: photoDialog, scanFailedDialog: scanFailedDialog, helpDialog: helpDialog,
-    reportDialog: reportDialog, reportSentDialog: reportSentDialog, callDialog: callDialog,
+    reportDialog: reportDialog, reportSentDialog: reportSentDialog, helpSentDialog: helpSentDialog, callDialog: callDialog,
     languageDialog: languageDialog, calendarDialog: calendarDialog, calendarBody: calendarBody, calNext: calNext, calDetail: calDetail, calKey: calKey, mapDialog: mapDialog, pinCard: pinCard,
     buildingDialog: buildingDialog, addressList: addressList,
     confirmDialog: confirmDialog, suggestList: suggestList,

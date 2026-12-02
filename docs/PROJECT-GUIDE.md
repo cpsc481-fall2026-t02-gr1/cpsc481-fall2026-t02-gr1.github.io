@@ -19,7 +19,7 @@ Read this first if you are in the team. Section 0 says where the project stands 
 - Photo search: the capture button always "finds" a pop can and opens the photo result page; "Browse device" shows the "We couldn't recognise this item" screen.
 - Calendar: an example collection schedule for the current month.
 - Map of drop-off sites: filters, pins, and an info card when you tap a pin. "Find a drop-off near me" on hazardous items opens it.
-- Help: searchable tips at the top (type a word and only the matching tips stay, opened), then the contact form. "Report missing item" (with attached photo after a failed scan), "Report sent" with an example notification, and the "Call 311" confirmation. Nothing is sent anywhere.
+- Help: searchable tips at the top (type a word and only the matching tips stay, opened), then the contact form. "Report missing item" (with attached photo after a failed scan), "Report sent" with an example reply shown as an email (and "Message sent" after the Help form), and the "Call 311" confirmation. Nothing is sent anywhere.
 - Language: English is selected and the other languages are marked "coming soon" before you pick, so it is not a dead end.
 - Building guide: address with suggestions, "your building" page, building-specific item pages, and "details unavailable" for unknown addresses.
 
@@ -148,10 +148,11 @@ Two switches the team can flip without touching the rest of the code:
 
 ### 3.4 The memory (`js/store.js`)
 
-It remembers three things:
+It remembers four things:
 1. **The saved list.** For each saved item: which item, when it was saved (a timestamp), whether it is ticked as "sorted", and, for "it depends" items, which option the person picked.
 2. **The auto-save setting** (on or off).
 3. **Recent search words** (still recorded, but no screen shows them: the proposal is to remove this, see section 0).
+4. **Whether the one-time auto-save message has been shown** (`noteSeen`), so it appears only once per browser.
 
 It offers simple actions: save, remove, restore (for Undo), tick as sorted, remove all sorted, remove everything, turn auto-save on/off.
 
@@ -161,7 +162,7 @@ Every time something changes, it writes everything to the browser's localStorage
 
 ### 3.5 The search (`js/search.js`)
 
-Two jobs: **find matches** and **suggest a correction**.
+Four jobs: **find matches**, **suggest a correction**, **recognise a bin word** and **search each word on its own** (the last two were added after our heuristic evaluation).
 
 **Finding matches.** First it cleans up the text: lowercase, no accents, no punctuation, single spaces. So "  Café-Cup! " becomes "cafe cup". Then it gives every item a score:
 
@@ -178,13 +179,21 @@ Items with score 0 are dropped, the rest are sorted best first (and alphabetical
 
 **Suggesting a correction ("Did you mean…?").** Only used when nothing matched. It collects every word that appears in item names and aliases, and for each word you typed that it doesn't recognise, it looks for the closest known word. "Closest" means the fewest letter changes (adding, removing, replacing a letter, or swapping two neighbours). Short words may be off by 1 letter, longer words by 2. "carboard" → "cardboard". It only suggests the correction if the corrected search actually finds something.
 
+**Bin words (`binFor`).** If the whole text typed is "recycling", "garbage", "trash", "compost", "blue bin", "green cart" and similar words, `app.js` opens that bin's crash course page instead of searching.
+
+**Each word on its own (`searchEach`).** Used only when a search with two or more words found nothing together and has no spelling suggestion ("plastic spoon"). It searches each word separately (words under 3 letters, and "and", "the", "for", "with", "old", "new", "used" are skipped) and returns the words that found something, with their items (at most 8). The screen then says "Nothing matches all of those words together. Showing results for “plastic”." A search where no single word matches (like "bike tube") still ends on the no-result screen.
+
+**The order `app.js` uses when someone presses search:** exact item name → bin word → normal results → spelling suggestion → each word on its own → no-result screen.
+
 ### 3.6 The screens (`js/ui.js`)
 
 One function per screen: home, search results, item page, saved panel, A–Z list, category (grid of sub-categories), sub-category (list of items), bin ("crash course"), building guide, page not found, and the pop-ups (menu, camera, failed scan, how saving works, help, report missing item, report sent, call 311, language, calendar, map, building address, confirm, and a "coming soon" fallback for anything not built).
 
 Each function receives data and returns the HTML of that screen as text. It does not react to clicks itself. Instead, buttons are labelled with what they should do (for example "this button means *save item pizza-box*"), and `app.js` reads those labels when they are clicked.
 
-It also has small reusable pieces that appear on many screens, exactly like Figma components: the nav bar ("← back", home, bookmark, menu), the search field (with camera and search buttons), the list row (picture, name, bin tag), the bin tag, the answer box, the Save pill.
+It also has small reusable pieces that appear on many screens, exactly like Figma components: the nav bar ("← Back", home, bookmark, menu), the search field (with camera and search buttons), the list row (picture, name, bin tag), the bin tag, the answer box, the Save pill.
+
+The **calendar** is drawn here too: `calBin(year, month, day)` says which bin a date gets (green every Tuesday; blue and black on alternate Mondays, counted from Monday 5 January 2026; made-up data), `calendarBody` draws the month with weekday names, today, the letters B, G and K, and the arrows, and `calNext` writes the "Next collection" line.
 
 Every text that comes from data or from the user goes through an "escape" step so that typing something like `<script>` in the search box shows as text and can't run as code.
 
@@ -212,9 +221,13 @@ It does four things:
 
    When the address changes, the browser tells the app, and the app draws the new screen. Because the screen lives in the address, **the browser's Back button works**, and you can copy a link to a specific item.
 
+   **Pop-ups and the Back button.** A pop-up is not an address, so the Back button had nothing to undo and left the screen instead. Now opening a pop-up adds one step to the browser history (`history.pushState`, same address). Back removes that step (the browser sends `popstate`) and `app.js` closes the pop-up. Closing with ✕, Escape or a button removes the step too (`history.back()`). If a pop-up contains a link to another screen (an address in the Building guide, "Type the name instead"), `go()` *replaces* the pop-up's step with the new screen (`history.replaceState`), so one Back press returns to the screen before. The variable `modalPushed` remembers whether the pop-up has its history step.
+
+   **"Deliberate" opens.** `app.js` saves an item only if the person *chose* to open it: a tap on an item link (the click handler sets `deliberate = true` for links to `#/item/`, `#/scan/` and `#/building/`), a search (`go()`), or the photo demo. Back, Forward, reload and a typed address do not set it, so they never save. `route()` reads the flag and clears it at every screen change.
+
 2. **Reacting to clicks, typing and form sends.** Instead of attaching a reaction to every button, it listens once to the whole page and checks what was clicked. This works even for buttons that were drawn a second ago.
 
-3. **Pop-ups and messages.** It opens and closes pop-ups, keeps keyboard focus inside an open pop-up, closes it with Escape, and shows the short toast messages (with an Undo button when something was removed).
+3. **Pop-ups and messages.** It opens and closes pop-ups, keeps keyboard focus inside an open pop-up, closes it with Escape, and shows the short toast messages (with an Undo button when something was removed, or a "Turn off" button for the one-time auto-save message). It also keeps the calendar's state (month shown, place typed, date tapped) and shows the "Back to top" button on the A–Z page after scrolling.
 
 4. **The save animation.** When an item gets saved, a small black circle with a bookmark flies from the "Saved ✓" pill to the bookmark icon at the top, and the icon pulses. If the setting is off, or the person's system says "reduce motion", it skips the flight and just shows a message.
 
@@ -227,7 +240,7 @@ On a big screen the content stays a phone-width column in the middle, because th
 ### 3.9 Things around the app
 
 - **`assets/`**: icons, bin cart drawings and the logo, exported from the Figma file; the item pictures (`assets/img/`); and the Inter font files (`assets/fonts/`).
-- **`tests/`**: three automatic checks (`npm test`): the data is complete and consistent, the search finds what it should, and the memory saves and restores correctly.
+- **`tests/`**: four automatic checks (`npm test`): the data is complete and consistent, the search finds what it should (including bin words and the each-word search), the memory saves and restores correctly (including the one-time message flag), and every text colour passes the 4.5:1 contrast minimum.
 - **`tools/serve.js`**: a tiny local web server, only for testing on your computer (`node tools/serve.js`, then open http://localhost:8080).
 - **`docs/CITATIONS.md`**: AI use and outside material, as the course requires.
 
@@ -247,15 +260,18 @@ These are the best stories to tell when explaining the app, because they show al
 
 ### Story B: auto-save on an item
 
-1. You open "Bakery box" (a normal one-answer item).
-2. Before drawing, `app.js` checks: is auto-save on, and is this item not saved yet? Yes → it tells `store.js` to save it.
-3. `store.js` adds the item with the current time, writes to localStorage and announces the change. The number on the bookmark icon goes up.
-4. `ui.js` draws the page with the black **"Saved ✓"** pill on the photo.
-5. Right after drawing, the bookmark flies to the top icon.
+1. In a list, you tap a one-answer item, for example "Egg carton". The click handler sees a link to `#/item/egg-carton` and sets `deliberate = true`.
+2. The address changes. `route()` reads the flag and tells `render()` that this screen was chosen.
+3. Before drawing, `app.js` checks: was it a deliberate open, is auto-save on, is it a one-answer item, and is it not saved yet? Yes to all → it tells `store.js` to save it.
+4. `store.js` adds the item with the current time, writes to localStorage and announces the change. The number on the bookmark icon goes up.
+5. `ui.js` draws the page with the black **"Saved ✓"** pill on the photo.
+6. Right after drawing, the bookmark flies to the top icon. **The first time ever**, a message also appears: "We save the items you open so you can sort them. You can turn this off in Saved." with a **Turn off** button (`store.js` remembers it was shown).
+
+What does *not* save: pressing Back or Forward to the page, reloading it, or loading its address directly (none of them sets `deliberate`). This is why an item you removed from Saved does not come back when you press Back.
 
 For "it depends" items it waits: the item is saved only once you pick an option, because before that there is no answer to remember.
 
-If auto-save is off, the pill says **"+ Save"** instead, and tapping it saves.
+If auto-save is off (the person pressed **Turn off** or used the switch in Saved), the pill says **"+ Save"** instead, and tapping it saves.
 
 ### Story C: the Saved panel and "All sorted"
 
@@ -268,7 +284,7 @@ If auto-save is off, the pill says **"+ Save"** instead, and tapping it saves.
 
 ### Story D: a typo and a dead end
 
-1. You search "carboard". `search.js` finds nothing, so `app.js` asks it for a suggestion: "cardboard".
+1. You search "carboard". `search.js` finds nothing, so `app.js` asks it for a suggestion: "cardboard". (If there were no suggestion and the search had two words, such as "plastic spoon", it would show the results for each word instead.)
 2. The screen shows the blue **"Did you mean… cardboard?"** box and, under **CLOSE MATCHES**, the results for "cardboard".
 3. If that is still not it, "Show 'We couldn't find it' options" leads to the no-result screen.
 4. You search "bike tube" (deliberately missing from the data). No matches and no suggestion, so you get **"We couldn't find "bike tube""** with four ways out: A–Z list, take a photo (demo), report the missing item (form, nothing is really sent), call 311.
@@ -290,7 +306,7 @@ A: The app is small, and plain files mean no installation, no build step, and th
 A: There is only one HTML page. Changing screens means JavaScript replaces the content of the page, instead of the browser downloading a new page. That makes moving between screens instant.
 
 **Q: How does the Back button work if there is only one page?**
-A: Each screen has its own address (the part after `#`). Changing that part adds a step to the browser history without reloading, so Back goes to the previous address and the app draws that screen again. The "← back" link in the app does the same thing, and if you arrived directly from a link, it takes you Home instead.
+A: Each screen has its own address (the part after `#`). Changing that part adds a step to the browser history without reloading, so Back goes to the previous address and the app draws that screen again. The "← Back" link in the app does the same thing, and if you arrived directly from a link, it takes you Home instead. Pop-ups also add one history step each, so Back closes the pop-up first (see section 3.7).
 
 **Q: Why is the code split into so many files?**
 A: Each file has one job (data, memory, search, drawing, deciding). You can change one without breaking the others. For example, the team can fix an answer in `items.js` without reading any other code.
@@ -320,6 +336,9 @@ A: Yes, nothing leaves the device. Nothing is sent anywhere, not even the "Repor
 **Q: What is the difference between TODAY and RECENT?**
 A: TODAY is what was saved since midnight. Everything older is RECENT. It uses the time stored when the item was saved.
 
+**Q: When exactly is an item saved?**
+A: When the person chooses to open it (a tap on an item, a search that opens it, the photo demo) and auto-save is on. Not on Back, Forward, reload or a typed address. See Story B.
+
 **Q: Why are "it depends" items not saved right away?**
 A: Because the answer depends on the option. The app waits until you pick "greasy" or "clean", then saves the item together with your choice, so the Saved panel can show the right bin tag.
 
@@ -337,8 +356,11 @@ A: Each item gets a score: exact name 100, name starts with your words 80, a wor
 **Q: How does "Did you mean" work?**
 A: It compares each unknown word you typed with all the words used in item names and nicknames, and picks the one that needs the fewest letter changes (at most 1 for short words, 2 for longer ones). It only suggests it if the corrected search finds something.
 
-**Q: Why do "bike tube" and "car parts" find nothing?**
-A: On purpose, to demonstrate the no-result screen. A test makes sure nobody adds them to the data by accident.
+**Q: Why does "bike tube" find nothing?**
+A: On purpose, to demonstrate the no-result screen. A test makes sure nobody adds it (or "car parts") to the data by accident. Note that "car parts" now shows the results for "car" (the car battery), because a search with two words falls back to each word on its own; "bike tube" has no word that matches anything, so it still ends on the no-result screen.
+
+**Q: Why does "recycling" open a page instead of showing results?**
+A: It is a word for a whole bin. `binFor` in `search.js` recognises it, and `app.js` opens the blue bin's crash course page (the same for "garbage" and "compost").
 
 ### About the screens and the design
 
@@ -383,7 +405,7 @@ A: CSS can only say which font to use ("Inter"); the font file itself has to com
 A: Double-click `index.html`, or, closer to how it behaves online, run `node tools/serve.js` and open http://localhost:8080.
 
 **Q: What do the tests check?**
-A: `npm test` runs three checks: the data is complete (every item has a valid bin, category and tip, "it depends" items have at least two options, hazardous items have a warning), the search finds the expected items and corrections, and the memory saves, ticks, removes and restores correctly.
+A: `npm test` runs four checks: the data is complete (every item has a valid bin, category, tip, source and picture, "it depends" items have at least two options, hazardous items have a warning), the search finds the expected items, corrections, bin words and each-word results, the memory saves, ticks, removes and restores correctly, and every text colour passes the 4.5:1 contrast minimum.
 
 **Q: How does it get online?**
 A: Because it is only plain files, any free static host works. The README explains GitHub Pages step by step.
@@ -395,7 +417,8 @@ A: Because it is only plain files, any free static host works. The README explai
 - **One HTML page**, screens drawn by JavaScript, chosen by the address after `#`.
 - **Data** in `items.js`, **memory** in `store.js` (browser localStorage), **search** in `search.js`, **drawing** in `ui.js`, **decisions** in `app.js`, **look** in `style.css` (from Figma).
 - Only `app.js` makes decisions; the others each do one job.
-- Opening an item **auto-saves** it ("it depends" items: after choosing an option).
+- Opening an item by a tap or a search **auto-saves** it ("it depends" items: after choosing an option). Back, reload and typed addresses never save. A one-time message explains auto-save.
 - Saved panel: **TODAY / RECENT**, tick when **sorted**, **All sorted ✓** when done, ⊗ to remove with **Undo**.
-- Search: scores names and nicknames, **"Did you mean"** for typos, a helpful **no-result** screen as the last resort. Typing an item's **exact name** and pressing search opens its answer directly (shortcut).
+- Search: scores names and nicknames, **"Did you mean"** for typos, bin words ("recycling") open the bin page, two words with no match show each word's results, and a helpful **no-result** screen is the last resort. Typing an item's **exact name** and pressing search opens its answer directly (shortcut).
+- The **Back button closes a pop-up** first (one history step per pop-up).
 - No server, nothing is sent anywhere. Answers come from the City of Calgary guide (shortened), with a source link on each item.

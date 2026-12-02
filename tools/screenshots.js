@@ -66,7 +66,7 @@ var SHOTS = [
   ['26-photo-result', '#/', NOTE_SEEN, [['open', '#/scan/pop-can']], true],
   ['27-photo-not-recognised', '#/', null, [['click', '[data-action="photo"]'], ['click', '[data-action="photo-browse"]']], false],
   ['28-report-missing-item', '#/', null, [['click', '[data-action="photo"]'], ['click', '[data-action="photo-browse"]'], ['click', '.dialog [data-action="report"]']], false],
-  ['29-report-sent', '#/', null, [['click', '[data-action="photo"]'], ['click', '[data-action="photo-browse"]'], ['click', '.dialog [data-action="report"]'], ['type', '#report-item', 'bike tube'], ['submit', 'form[data-form="report"]']], false],
+  ['29-report-sent', '#/', null, [['click', '[data-action="photo"]'], ['click', '[data-action="photo-browse"]'], ['click', '.dialog [data-action="report"]'], ['type', '#report-item', 'bike tube'], ['type', '#report-email', 'name@example.com'], ['submit', 'form[data-form="report"]']], false],
   ['30-help', '#/', null, [['click', '[data-panel="help"]']], false],
   ['31-help-search', '#/', null, [['click', '[data-panel="help"]'], ['type', '#help-q', 'drop']], false],
   ['32-call-311', '#/search?q=bike%20tube', null, [['click', '[data-action="call"]']], false],
@@ -83,6 +83,7 @@ var SHOTS = [
   ['42-autosave-note', '#/', null, [['open', '#/item/glass-jar'], ['wait', 600]], false],
   ['43-a-z-back-to-top', '#/az', null, [['scroll', 1400]], false],
   ['44-search-two-words', '#/search?q=plastic%20spoon', null, [], false],
+  ['45-help-sent', '#/', null, [['click', '[data-panel="help"]'], ['type', '#help-issue', 'missing item'], ['type', '#help-email', 'name@example.com'], ['submit', '#help-form']], false],
 ];
 
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }

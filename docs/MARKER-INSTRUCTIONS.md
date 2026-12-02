@@ -59,7 +59,7 @@ Follow the steps in order. **Bold** is what to tap; "quotes" is what to type.
 ### D. An item that isn't in the guide
 1. Tap **NEXT ITEM →**, type "bike tube" and tap the **search** button.
 2. The page "We couldn't find 'bike tube'" offers four ways out: **See all items A–Z**, **Take a photo instead**, **Report missing item** and **Call 311**.
-3. Tap **Report missing item**. The item is already filled in; tap **Submit**. The form also has an optional **Email** field, marked "Demo only: nothing is sent". You see **Report sent** with an example reply (marked as a demo). Tap **Done**.
+3. Tap **Report missing item**. The item is already filled in; tap **Submit**. The form also has an optional **Email** field, marked "Demo only: nothing is sent". You see **Report sent**: "You will get an email at … with the answer. We will deal with your report soon (within 2 business days)", with a small "Demo only: nothing was really sent" note and an example of the email. (Try it once with an email typed in and once without: without an email, the screen says we cannot send the answer.) Tap **Done**.
 4. Tap **Call Helpline (311)** (or **Call 311** on the no-result page). "Call 311 now?" appears before calling; tap **Cancel**.
 
 ### E. A hazardous item and the map
@@ -92,7 +92,7 @@ Follow the steps in order. **Bold** is what to tap; "quotes" is what to type.
 ### J. Calendar, Building guide, Help and Language (from Home)
 1. **Calendar:** the top says it is an example schedule. A line shows the **next collection**; today is marked in the month, with weekday names. Tap a date with a letter (**B** blue, **G** green, **K** black) to see its bin, and use the arrows for other months. Type "123 Example St NW" and tap the **search** button, or tap **Find me!**: only the title shows the place (demo).
 2. **Building:** type "123", pick **123 Example St NW** and tap **GET GUIDANCE →**. You see where your building's bins are, and the items for your building. Tap **Change**, type "1 Unknown Rd" and **GET GUIDANCE →** for the "details unavailable" page.
-3. **Help:** the tips are in a closed block, **Commonly asked questions**, so the contact form is visible at once. Type "drop" in the help search: the block opens and only the matching tips stay. Below, the contact form: tap **Submit** with the fields empty to see the error message.
+3. **Help:** the tips are in a closed block, **Commonly asked questions**, so the contact form is visible at once. Type "drop" in the help search: the block opens and only the matching tips stay. Below, the contact form (with the same optional demo **Email** field): tap **Submit** with the fields empty to see the error message, then type an issue and tap **Submit** to see **Message sent** (demo).
 4. **Language:** English is selected; the other languages are marked "coming soon".
 
 ### K. The Back button with a pop-up

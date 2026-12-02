@@ -707,10 +707,11 @@
       var issue = form.elements.issue.value.trim();
       var details = form.elements.details.value.trim();
       if (!issue && !details) {
-        openModal(UI.helpDialog('Please describe the issue.'));
+        openModal(UI.helpDialog('Please describe the issue.', form.elements.email.value));
         return;
       }
-      openModal(UI.reportSentDialog(issue || details.slice(0, 40)));
+      // Prototype: nothing is sent anywhere, and the email is not kept.
+      openModal(UI.helpSentDialog(form.elements.email.value.trim()));
     } else if (kind === 'place') {
       findPlace(form.elements.q.value.trim() || 'your address');
     } else if (kind === 'building') {

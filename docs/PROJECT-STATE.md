@@ -37,7 +37,7 @@ From our own heuristic evaluation (`Design Portfolio II/Final portfolio/Heuristi
 - **Saved panel:** the sorted tick is on the left of each row (tick, picture and name, remove button); the heading is SORTED then the group name.
 - **Source link:** ↗ icon and a 44 px tap area.
 - **A–Z:** the filter field has no camera and no magnifier ("Search this list…"); a "Back to top" button appears after scrolling.
-- **Help and report:** Submit is the main button and "Prefer to call? Call Helpline (311)" is a text line under it; the tips are in a closed "Commonly asked questions" block; the report form has an optional email field marked "Demo only: nothing is sent" and no longer promises a notification.
+- **Help and report:** Submit is the main button and "Prefer to call? Call Helpline (311)" is a text line under it; the tips are in a closed "Commonly asked questions" block; the report form and the Help form have an optional email field marked "Demo only: nothing is sent". Neither promises a notification (a web page cannot send them): the "Report sent" screen says an email with the answer will arrive and that the report will be dealt with soon (or, with no email given, that we cannot send the answer), with a small "Demo only" note and an example of the email; the Help form has its own "Message sent" screen.
 - **311 pop-up:** "Call 311 now?" with Call and Cancel.
 - **Calendar:** "Example schedule" at the top, the next collection, today marked, weekday names, month arrows, a letter (B, G, K) in larger dots, the bin name for a tapped date. The demo schedule now follows the weekday (green every Tuesday, blue and black on alternate Mondays).
 - **Wording:** "e.g." instead of "i.e." (and "Rundle" in the map example); "← Back" with a capital.
