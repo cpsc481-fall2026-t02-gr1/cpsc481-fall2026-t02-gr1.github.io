@@ -41,6 +41,7 @@ From our own heuristic evaluation (`Design Portfolio II/Final portfolio/Heuristi
 - **311 pop-up:** "Call 311 now?" with Call and Cancel.
 - **Calendar:** "Example schedule" at the top, the next collection, today marked, weekday names, month arrows, a letter (B, G, K) in larger dots, the bin name for a tapped date. The demo schedule now follows the weekday (green every Tuesday, blue and black on alternate Mondays).
 - **Wording:** "e.g." instead of "i.e." (and "Rundle" in the map example); "← Back" with a capital.
+- **Recording aid:** adding `?touches=1` to the address (https://cpsc481-fall2026-t02-gr1.github.io/?touches=1) draws a circle where a finger touches the screen, for the video (`js/touches.js`). It does nothing without that option.
 - **Map markers:** the electronics marker is now purple (`#7B4BB7`) and the landfill marker brown (`#8A5A2B`), so no marker uses the blue or green of the recycling and compost bins. The marker icons are Figma exports in `assets/`: the Figma file still has the old colours and should be updated to match.
 
 ## Done in the vertical prototype

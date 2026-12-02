@@ -7,6 +7,7 @@ The TA uses this video as a guide to the live demo, so the walkthrough parts fol
 **How to record:**
 - Screen-record the live site on a phone (iPhone: Control Centre → Screen Recording; Android: Quick Settings → Screen record), or on a computer in Chrome's phone view (F12, then Ctrl+Shift+M).
 - Use a **private window**, so you don't get an old saved copy and Saved starts empty. Check in the repo's Actions tab that the last push has a green tick, so everybody films the same version.
+- **To show where your finger touches**, open the app with `?touches=1` at the end of the address: https://cpsc481-fall2026-t02-gr1.github.io/?touches=1 . A grey circle with a white ring follows your finger (and fades when you lift it). It works on iPhone and Android and shows in the screen recording. It stays on while you move between screens. Open the plain address (without `?touches=1`) and it is off.
 - Each member records their voice over their part. Showing your face in a small corner is optional.
 - Upload to YuJa (https://ucalgary.yuja.com/) or to D2L if under 2 GB, and put the link in the portfolio.
 
@@ -72,3 +73,19 @@ The TA uses this video as a guide to the live demo, so the walkthrough parts fol
 ---
 
 **Checklist before uploading:** 5–8 minutes (the parts add up to about 7:00; the optional step in Part 3 and the new steps in Part 5 add some seconds, so trim there if it goes over 8:00) ✓ · every member speaks ✓ · all major features shown ✓ · shortcuts shown (Part 3, step 2; Part 5 A–Z letters; bin words in Part 3 step 6) ✓ · audio clear ✓ · link works in a private window ✓ · everybody filmed the same live version (green tick in Actions) ✓
+
+
+
+
+### Shot list (about 1:00)
+
+|Time|Do|Say (in your own words)|
+|---|---|---|
+|0:00–0:10|Tap the **bookmark** at the top. Saved opens: TODAY group, items with their bin tags. Point at "Greasy or has food on it" under the pizza box.|The list builds itself as you look things up, and it remembers the option you chose. You don't have to remember what you looked up.|
+|0:10–0:25|Tick the box on the **left** of each row, one by one. Show that the tick turns green and the name goes grey.|The tick means "this item is in its bin".|
+|0:25–0:30|When every item is ticked, the green **All sorted ✓** banner appears. Stop on it for a second.|When everything is ticked, the task is finished.|
+|0:30–0:40|Tap **⊗** on one item. The message appears. Tap **Undo**. The item comes back.|Every removal can be undone for a few seconds.|
+|0:40–0:48|Tap **Remove sorted items**. The ticked rows disappear. Tap **Undo** again.|The same for removing many at once.|
+|0:48–0:56|Tap **How saving works**, scroll it briefly, then tap **Got it**. Point at the **AUTO-SAVE SEARCH** switch.|Auto-save is on by default, and people can turn it off. Then each item shows "+ Save" instead.|
+|0:56–1:00|Close with ✕.|Closing line, for example: sorting a whole list takes no memory, and nothing is permanent.|
+
