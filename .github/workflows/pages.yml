@@ -4,6 +4,43 @@
 # Needs (once): Settings > Pages > Build and deployment > Source: "GitHub Actions".
 name: Publish site
 
+# on:
+#   push:
+#     branches: [main]
+#   workflow_dispatch:
+
+# permissions:
+#   contents: read
+#   pages: write
+#   id-token: write
+
+# concurrency:
+#   group: pages
+#   cancel-in-progress: true
+
+# jobs:
+#   publish:
+#     runs-on: ubuntu-latest
+#     environment:
+#       name: github-pages
+#       url: ${{ steps.deploy.outputs.page_url }}
+#     steps:
+#       - uses: actions/checkout@v4
+
+#       - name: Stamp file links with the commit ID
+#         run: |
+#           sed -i "s/?v=dev\"/?v=${GITHUB_SHA::7}\"/g" index.html
+#           grep -c "?v=${GITHUB_SHA::7}\"" index.html
+
+#       - uses: actions/configure-pages@v5
+
+#       - uses: actions/upload-pages-artifact@v3
+#         with:
+#           path: .
+
+#       - id: deploy
+#         uses: actions/deploy-pages@v4
+
 on:
   push:
     branches: [main]
@@ -19,24 +56,21 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  publish:
+  build:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Stamp file links with the commit ID
-        run: |
-          sed -i "s/?v=dev\"/?v=${GITHUB_SHA::7}\"/g" index.html
-          grep -c "?v=${GITHUB_SHA::7}\"" index.html
-
       - uses: actions/configure-pages@v5
-
       - uses: actions/upload-pages-artifact@v3
         with:
           path: .
 
-      - id: deploy
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
         uses: actions/deploy-pages@v4
